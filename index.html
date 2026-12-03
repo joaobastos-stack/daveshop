@@ -397,7 +397,14 @@
   window.addEventListener('popstate', e => { closeSheet(); route = e.state || { tab: 'listas' }; render(); });
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 
-  function topbar(html) { $('topbar').innerHTML = html; }
+  // Desenha o cabeçalho e liga sempre os botões de voltar e de definições
+  function topbar(html) {
+    $('topbar').innerHTML = html;
+    const back = $('back');
+    if (back) back.onclick = () => history.back();
+    const os = $('openSettings');
+    if (os) os.onclick = () => go({ page: 'settings' });
+  }
   // Logótipo desenhado com as cores do estilo ativo (quadrado = cor principal, carrinho = cor sobre a principal)
   const brandLogo = '<svg class="brand-logo" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="var(--brand)"/>' +
     '<g transform="translate(256 256) scale(0.92) translate(-240 -262)" fill="var(--on-brand)">' +
@@ -419,10 +426,6 @@
     else if (route.page === 'settings') renderSettings();
     else if (route.page === 'theme') renderTheme();
     else setTab('listas');
-    const back = $('back');
-    if (back) back.onclick = () => history.back();
-    const os = $('openSettings');
-    if (os) os.onclick = () => go({ page: 'settings' });
   }
 
   // ================= Separador: Listas =================

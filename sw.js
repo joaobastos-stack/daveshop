@@ -1,5 +1,5 @@
 // DaveShop — service worker: permite abrir a app sem internet.
-const CACHE = 'daveshop-v7';
+const CACHE = 'daveshop-v8';
 const FILES = ['./', './index.html', './lojas.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png',
   './logos/pingo-doce.png', './logos/spar.png', './logos/auchan.png', './logos/continente.png', './logos/lidl.png', './logos/bolama.png', './logos/eleclerc.png', './logos/intermarche.png', './logos/belita.png'];
 
