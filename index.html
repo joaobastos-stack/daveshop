@@ -196,8 +196,26 @@
 
   .toast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px);
            background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 600;
-           opacity: 0; transition: .2s; z-index: 40; pointer-events: none; max-width: 90vw; text-align: center; }
+           opacity: 0; transition: .2s; z-index: 40; pointer-events: none; max-width: 92vw; text-align: center;
+           display: flex; align-items: center; gap: 14px; white-space: nowrap; }
   .toast.show { opacity: 1; transform: translateX(-50%); }
+  .toast.show.has-btn { pointer-events: auto; }
+  .toast button { border: 0; background: none; color: var(--bg); font-weight: 800; font-size: 14px; padding: 6px 4px;
+                  text-decoration: underline; text-underline-offset: 3px; }
+  /* Vista da lista: alternar, total, grupos por loja, arrastar */
+  .seg { display: flex; background: var(--line); border-radius: 12px; padding: 3px; margin-top: 10px; }
+  .seg button { flex: 1; border: 0; background: none; padding: 8px; border-radius: 9px; font-weight: 600; font-size: 14px; color: var(--muted); }
+  .seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .sum { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 14px 4px 4px; }
+  .sum .tot { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .ghead { display: flex; align-items: center; gap: 10px; margin: 18px 4px 8px; font-weight: 700; }
+  .ghead .grow { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ghead .st { font-variant-numeric: tabular-nums; }
+  .drag { width: 26px; flex: 0 0 26px; align-self: stretch; display: grid; place-items: center; color: var(--muted);
+          font-size: 18px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; margin-right: -6px; }
+  .reorder .item { transition: transform .15s; }
+  .reorder .item.dragging { transition: none; position: relative; z-index: 5; background: var(--card);
+                            box-shadow: 0 8px 24px rgba(0,0,0,.18); border-radius: 12px; }
 </style>
 </head>
 <body>
@@ -304,17 +322,19 @@
     const usedIn = db.lists.filter(l => l.items.some(i => i.productId === p.id)).length;
     if (!confirm('Apagar o artigo «' + p.name + '» e os seus preços?' +
       (usedIn ? '\nTambém sai de ' + usedIn + (usedIn === 1 ? ' lista.' : ' listas.') : ''))) return;
+    const snap = snapshot();
     db.products = db.products.filter(x => x !== p);
     db.lists.forEach(l => { l.items = l.items.filter(i => i.productId !== p.id); });
-    save(); toast('Artigo apagado'); if (after) after();
+    save(); if (after) after(); toastUndo('Artigo apagado', snap);
   }
   function deleteStore(s, after) {
     const n = db.products.filter(p => p.prices[s.id] != null).length;
     if (!confirm('Apagar a loja «' + s.name + '»?' + (n ? '\nOs ' + n + ' preços registados nesta loja também são apagados.' : ''))) return;
+    const snap = snapshot();
     db.stores = db.stores.filter(x => x !== s);
     db.products.forEach(p => { delete p.prices[s.id]; });
     if (s.preset && !db.removedPresets.includes(s.id)) db.removedPresets.push(s.id);
-    save(); toast('Loja apagada'); if (after) after();
+    save(); if (after) after(); toastUndo('Loja apagada', snap);
   }
 
   function cheapest(p) {
@@ -435,7 +455,7 @@
     topbar(backBtn + '<h1>' + esc(l.name) + '</h1><button class="icon-btn" id="listMenu" aria-label="Opções">⋯</button>');
     $('main').innerHTML =
       '<div class="addbox">' +
-        '<div class="addrow"><input class="in" id="addIn" placeholder="Adicionar artigo…" autocomplete="off" enterkeyhint="done" maxlength="60">' +
+        '<div class="addrow"><input class="in" id="addIn" placeholder="Adicionar artigo…" autocomplete="off" enterkeyhint="done" maxlength="500">' +
         '<button class="btn primary" id="addBtn" aria-label="Adicionar">＋</button></div>' +
         '<div class="card sugg" id="sugg"></div>' +
       '</div><div id="items"></div>';
@@ -445,34 +465,111 @@
   }
 
   function drawItems(l) {
-    const rowHtml = it => {
+    const view = l.view === 'loja' ? 'loja' : 'manual';
+    const rowHtml = (it, handle) => {
       const p = product(it.productId);
       if (!p) return '';
-      return '<div class="row item' + (it.done ? ' done' : '') + '">' +
+      return '<div class="row item' + (it.done ? ' done' : '') + '" data-id="' + it.id + '">' +
+        (handle ? '<span class="drag" data-drag aria-label="Arrastar para ordenar">⠿</span>' : '') +
         '<button class="check" data-toggle="' + it.id + '" aria-label="Marcar como comprado"><i>' + (it.done ? '✓' : '') + '</i></button>' +
         '<button class="lbl" data-toggle="' + it.id + '"><div class="name">' + esc(p.name) + '</div></button>' +
         priceChip(p) +
         '<button class="x" data-remove="' + it.id + '" aria-label="Tirar da lista">✕</button></div>';
     };
-    const todo = l.items.filter(i => !i.done);
-    const done = l.items.filter(i => i.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
+    const todo = l.items.filter(i => !i.done && product(i.productId));
+    const done = l.items.filter(i => i.done && product(i.productId)).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
     let html = '';
     if (!l.items.length) {
-      html = '<div class="empty"><div class="big">🛒</div>Escreve o primeiro artigo na caixa acima.</div>';
+      html = '<div class="empty"><div class="big">🛒</div>Escreve o primeiro artigo na caixa acima.<br><span class="small">Podes juntar vários separados por vírgulas: leite, ovos, pão</span></div>';
     } else {
-      html += todo.length ? '<div class="card rows" style="margin-top:10px">' + todo.map(rowHtml).join('') + '</div>'
-                          : '<div class="empty" style="padding:26px"><div class="big">🎉</div>Está tudo comprado!</div>';
-      if (done.length) html += '<div class="section-title">Comprados (' + done.length + ')</div><div class="card rows">' + done.map(rowHtml).join('') + '</div>';
+      if (todo.length) {
+        // Total estimado (preço mais barato de cada artigo por comprar)
+        let total = 0, semPreco = 0;
+        todo.forEach(i => { const b = cheapest(product(i.productId)); if (b) total += b.price; else semPreco++; });
+        html += '<div class="seg"><button data-view="manual"' + (view === 'manual' ? ' class="on"' : '') + '>Minha ordem</button>' +
+                '<button data-view="loja"' + (view === 'loja' ? ' class="on"' : '') + '>Por loja</button></div>' +
+                '<div class="sum"><div><div class="small muted">Total estimado</div>' +
+                '<div class="small muted">' + todo.length + (todo.length === 1 ? ' artigo' : ' artigos') + ' por comprar' +
+                (semPreco ? ' · ' + semPreco + ' sem preço' : '') + '</div></div><div class="tot">' + money(total) + '</div></div>';
+        if (view === 'manual') {
+          html += '<div class="card rows reorder" id="todoList" style="margin-top:8px">' + todo.map(i => rowHtml(i, todo.length > 1)).join('') + '</div>';
+        } else {
+          const groups = new Map();
+          todo.forEach(i => { const b = cheapest(product(i.productId)); const k = b ? b.store.id : ''; if (!groups.has(k)) groups.set(k, []); groups.get(k).push({ it: i, price: b ? b.price : 0 }); });
+          const order = sortedStores().map(st => st.id).filter(id => groups.has(id));
+          if (groups.has('')) order.push('');
+          order.forEach(k => {
+            const g = groups.get(k), st = k ? store(k) : null;
+            const sub = g.reduce((a, x) => a + x.price, 0);
+            html += '<div class="ghead">' + (st ? logo(st) : '') + '<span class="grow">' + (st ? esc(st.name) : 'Sem preço') + '</span>' +
+                    '<span class="small muted">' + g.length + '</span>' + (st ? '<span class="st">' + money(sub) + '</span>' : '') + '</div>' +
+                    '<div class="card rows">' + g.map(x => rowHtml(x.it, false)).join('') + '</div>';
+          });
+        }
+      } else {
+        html += '<div class="empty" style="padding:26px"><div class="big">🎉</div>Está tudo comprado!</div>';
+      }
+      if (done.length) html += '<div class="section-title">Comprados (' + done.length + ')</div><div class="card rows">' + done.map(i => rowHtml(i, false)).join('') + '</div>';
     }
     $('items').innerHTML = html;
+    $('items').querySelectorAll('[data-view]').forEach(b => b.onclick = () => { l.view = b.dataset.view; touch(l); drawItems(l); });
     $('items').querySelectorAll('[data-toggle]').forEach(b => b.onclick = () => {
       const it = l.items.find(i => i.id === b.dataset.toggle);
       it.done = !it.done; it.doneAt = it.done ? Date.now() : null; touch(l); drawItems(l);
     });
     $('items').querySelectorAll('[data-remove]').forEach(b => b.onclick = () => {
+      const it = l.items.find(i => i.id === b.dataset.remove), p = it && product(it.productId);
+      const snap = snapshot();
       l.items = l.items.filter(i => i.id !== b.dataset.remove); touch(l); drawItems(l);
+      toastUndo('«' + (p ? p.name : 'Artigo') + '» tirado da lista', snap);
     });
     bindPriceChips($('items'));
+    if ($('todoList')) enableDrag($('todoList'), l);
+  }
+
+  // Arrastar para ordenar (pela pega ⠿)
+  function enableDrag(box, l) {
+    box.querySelectorAll('[data-drag]').forEach(h => h.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      const rows = [...box.querySelectorAll('.item')];
+      const row = h.closest('.item'), idx = rows.indexOf(row);
+      const rects = rows.map(r => r.getBoundingClientRect()), hgt = rects[idx].height, startY = e.clientY;
+      let target = idx;
+      try { h.setPointerCapture(e.pointerId); } catch (_) {}
+      row.classList.add('dragging');
+      const move = ev => {
+        let dy = ev.clientY - startY;
+        dy = Math.max(rects[0].top - rects[idx].top, Math.min(rects[rows.length - 1].top - rects[idx].top, dy));
+        row.style.transform = 'translateY(' + dy + 'px)';
+        const center = rects[idx].top + hgt / 2 + dy;
+        target = idx;
+        rows.forEach((r, i) => {
+          const c = rects[i].top + rects[i].height / 2;
+          if (i > idx && center > c) target = i;
+          if (i < idx && center < c && target === idx) target = i;
+        });
+        rows.forEach((r, i) => {
+          if (i === idx) return;
+          let shift = 0;
+          if (target > idx && i > idx && i <= target) shift = -hgt;
+          if (target < idx && i < idx && i >= target) shift = hgt;
+          r.style.transform = shift ? 'translateY(' + shift + 'px)' : '';
+        });
+      };
+      const up = () => {
+        h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
+        if (target !== idx) {
+          const ids = rows.map(r => r.dataset.id);
+          ids.splice(target, 0, ids.splice(idx, 1)[0]);
+          const byId = Object.fromEntries(l.items.map(i => [i.id, i]));
+          const rest = l.items.filter(i => !ids.includes(i.id));
+          l.items = ids.map(id => byId[id]).concat(rest);
+          touch(l);
+        }
+        drawItems(l);
+      };
+      h.addEventListener('pointermove', move); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+    }));
   }
   function touch(l) { l.updated = Date.now(); save(); }
 
@@ -484,9 +581,21 @@
     const input = $('addIn'), box = $('sugg');
     let opts = [], hl = -1;
 
+    const SEP = /[,;\n]+/;
+    const parts = v => String(v || '').split(SEP).map(clean).filter(Boolean);
     function draw() {
       const q = clean(input.value);
       if (!q) { box.classList.remove('open'); opts = []; return; }
+      const many = parts(input.value);
+      if (SEP.test(input.value) && many.length > 1) {
+        opts = [{ many }]; hl = -1;
+        box.innerHTML = '<button data-i="0"><span class="grow new">＋ Adicionar ' + many.length + ' artigos</span><span class="tag">' + esc(many.slice(0, 3).join(', ') + (many.length > 3 ? '…' : '')) + '</span></button>';
+        box.classList.add('open');
+        const b = box.querySelector('[data-i]');
+        b.addEventListener('pointerdown', e => e.preventDefault());
+        b.onclick = () => add(input.value);
+        return;
+      }
       const found = suggest(q, 6);
       const exact = found.some(p => norm(p.name) === norm(q));
       opts = found.map(p => ({ p }));
@@ -505,18 +614,46 @@
     }
     function pick(o) {
       if (!o) return;
-      add(o.create != null ? o.create : o.p.name);
+      if (o.many) add(input.value);
+      else add(o.create != null ? o.create : o.p.name);
     }
-    function add(name) {
-      const r = getOrCreateProduct(name);
-      if (!r) return;
-      const ex = l.items.find(i => i.productId === r.p.id);
-      if (ex && !ex.done) toast('«' + r.p.name + '» já está na lista');
-      else if (ex) { ex.done = false; ex.doneAt = null; toast('«' + r.p.name + '» voltou para a lista'); }
-      else l.items.push({ id: uid(), productId: r.p.id, done: false });
+    // Adiciona um ou vários artigos (separados por vírgula, ponto e vírgula ou mudança de linha)
+    function add(text) {
+      const names = parts(text);
+      if (!names.length) return;
+      let added = 0, back = 0;
+      const already = [];
+      names.forEach(name => {
+        const r = getOrCreateProduct(name);
+        if (!r) return;
+        const ex = l.items.find(i => i.productId === r.p.id);
+        if (ex && !ex.done) already.push(r.p.name);
+        else if (ex) { ex.done = false; ex.doneAt = null; back++; }
+        else { l.items.push({ id: uid(), productId: r.p.id, done: false }); added++; }
+      });
       touch(l);
       input.value = ''; draw(); drawItems(l); input.focus();
+      if (names.length === 1) {
+        if (already.length) toast('«' + already[0] + '» já está na lista');
+        else if (back) toast('«' + cap(names[0]) + '» voltou para a lista');
+      } else {
+        const msg = [];
+        if (added) msg.push(added + (added === 1 ? ' artigo adicionado' : ' artigos adicionados'));
+        if (back) msg.push(back + (back === 1 ? ' voltou para a lista' : ' voltaram para a lista'));
+        if (already.length) msg.push(already.length + (already.length === 1 ? ' já estava' : ' já estavam'));
+        toast(msg.join(' · '));
+      }
     }
+    // Colar uma lista com várias linhas: as linhas passam a vírgulas
+    input.addEventListener('paste', e => {
+      const t = (e.clipboardData || window.clipboardData).getData('text');
+      if (!/[\r\n]/.test(t)) return;
+      e.preventDefault();
+      const joined = t.split(/\r?\n/).map(clean).filter(Boolean).join(', ');
+      const st = input.selectionStart, en = input.selectionEnd, v = input.value;
+      input.value = v.slice(0, st) + joined + v.slice(en);
+      draw();
+    });
     input.addEventListener('input', draw);
     input.addEventListener('focus', draw);
     input.addEventListener('blur', () => setTimeout(() => box.classList.remove('open'), 150));
@@ -544,11 +681,19 @@
       '<div class="acts"><button class="btn ghost" data-close>Fechar</button></div>');
     $('mRen').onclick = () => askName({ title: 'Mudar o nome', value: l.name, ok: 'Guardar',
       onOk: n => { l.name = cap(n); touch(l); closeSheet(); render(); } });
-    $('mClr').onclick = () => { const n = l.items.filter(i => i.done).length; l.items = l.items.filter(i => !i.done); touch(l); closeSheet(); render(); toast(n ? n + ' artigos tirados' : 'Não havia artigos comprados'); };
+    $('mClr').onclick = () => {
+      const n = l.items.filter(i => i.done).length;
+      if (!n) { closeSheet(); toast('Não havia artigos comprados'); return; }
+      const snap = snapshot();
+      l.items = l.items.filter(i => !i.done); touch(l); closeSheet(); render();
+      toastUndo(n === 1 ? '1 artigo tirado' : n + ' artigos tirados', snap);
+    };
     $('mUn').onclick = () => { l.items.forEach(i => { i.done = false; i.doneAt = null; }); touch(l); closeSheet(); render(); };
     $('mDel').onclick = () => {
       if (!confirm('Apagar a lista «' + l.name + '»?')) return;
-      db.lists = db.lists.filter(x => x !== l); save(); closeSheet(); history.back(); toast('Lista apagada');
+      const snap = snapshot();
+      db.lists = db.lists.filter(x => x !== l); save(); closeSheet(); history.back();
+      setTimeout(() => toastUndo('Lista apagada', snap), 50);
     };
   }
 
@@ -753,9 +898,18 @@
   }
 
   let tt;
-  function toast(msg) {
-    const el = $('toast'); el.textContent = msg; el.classList.add('show');
-    clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 2200);
+  function toast(msg, action) {
+    const el = $('toast');
+    el.innerHTML = '<span>' + esc(msg) + '</span>' + (action ? '<button type="button">' + esc(action.label) + '</button>' : '');
+    el.classList.toggle('has-btn', !!action);
+    if (action) el.querySelector('button').onclick = () => { clearTimeout(tt); el.classList.remove('show', 'has-btn'); action.run(); };
+    el.classList.add('show');
+    clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show', 'has-btn'), action ? 5000 : 2200);
+  }
+  // Guarda uma cópia dos dados antes de uma alteração, para poder desfazer
+  const snapshot = () => JSON.stringify(db);
+  function toastUndo(msg, snap) {
+    toast(msg, { label: 'Desfazer', run: () => { db = JSON.parse(snap); save(); render(); toast('Desfeito'); } });
   }
 
   save(); // grava as lojas incluídas na app logo na primeira abertura
