@@ -11,6 +11,40 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>DaveShop</title>
+<script>
+  // Estilos da app. "auto" = verde-azulado, claro/escuro conforme o telemóvel.
+  // Ordem: fundo, cartões, texto, texto secundário, linhas, cor principal, texto sobre a cor principal, verde (mais barato), laranja (mais caro), escuro?
+  window.DS_TEMAS = [
+    { id: 'auto',      nome: 'Verde-azulado (automático)', c: ['#f4f6f5','#ffffff','#17201d','#6b7672','#e3e8e6','#0f766e','#ffffff','#15803d','#c2410c',false] },
+    { id: 'branco',    nome: 'Branco',          c: ['#ffffff','#f5f5f4','#111111','#71717a','#e7e5e4','#111111','#ffffff','#15803d','#dc2626',false] },
+    { id: 'preto',     nome: 'Preto',           c: ['#000000','#141414','#f5f5f5','#8f8f8f','#2a2a2a','#ffffff','#000000','#4ade80','#f87171',true] },
+    { id: 'oceano',    nome: 'Azul oceano',     c: ['#f2f6fc','#ffffff','#0f1b33','#5b6b85','#dde5f1','#1d4ed8','#ffffff','#15803d','#c2410c',false] },
+    { id: 'laranja',   nome: 'Laranja mercado', c: ['#fff7f0','#ffffff','#2a1609','#86705f','#f3e2d3','#ea580c','#ffffff','#15803d','#b91c1c',false] },
+    { id: 'folha',     nome: 'Verde folha',     c: ['#f3f7ef','#ffffff','#1a2613','#68775f','#e0e8d8','#3f7d20','#ffffff','#3f7d20','#c2410c',false] },
+    { id: 'uva',       nome: 'Uva',             c: ['#f6f3fc','#ffffff','#1e1433','#6e6485','#e6e0f2','#6d28d9','#ffffff','#15803d','#c2410c',false] },
+    { id: 'tomate',    nome: 'Tomate',          c: ['#fcf5f4','#ffffff','#2b1210','#7d6461','#f0dfdc','#dc2626','#ffffff','#15803d','#b45309',false] },
+    { id: 'areia',     nome: 'Areia',           c: ['#f6f1e8','#fffdf8','#2b2118','#7d6f60','#e8dfd0','#8a5a2b','#ffffff','#4d7c0f','#b45309',false] },
+    { id: 'noite',     nome: 'Azul noite',      c: ['#0b1220','#141d30','#e6ecf5','#8b98ad','#22304a','#60a5fa','#0b1220','#4ade80','#fb923c',true] },
+    { id: 'framboesa', nome: 'Framboesa',       c: ['#fdf4f8','#ffffff','#2d0f1e','#806170','#f3dde7','#db2777','#ffffff','#15803d','#c2410c',false] }
+  ];
+  window.DS_aplicarTema = function (id) {
+    var t = DS_TEMAS.filter(function (x) { return x.id === id; })[0] || DS_TEMAS[0];
+    var r = document.documentElement.style;
+    var names = ['--bg','--card','--ink','--muted','--line','--brand','--on-brand','--good','--danger'];
+    if (t.id === 'auto') {
+      names.concat(['--brand-soft','--shadow','color-scheme']).forEach(function (n) { r.removeProperty(n); });
+    } else {
+      names.forEach(function (n, i) { r.setProperty(n, t.c[i]); });
+      r.setProperty('--brand-soft', 'color-mix(in srgb, ' + t.c[5] + ' 14%, ' + t.c[0] + ')');
+      r.setProperty('--shadow', t.c[9] ? 'none' : '0 1px 2px rgba(0,0,0,.05), 0 6px 20px rgba(0,0,0,.06)');
+      r.setProperty('color-scheme', t.c[9] ? 'dark' : 'light');
+    }
+    var m = document.querySelector('meta[name=theme-color]');
+    if (m) m.setAttribute('content', t.id === 'auto' ? '#0f766e' : t.c[0]);
+    return t;
+  };
+  try { DS_aplicarTema(localStorage.getItem('daveshop.tema') || 'auto'); } catch (e) { DS_aplicarTema('auto'); }
+</script>
 <style>
   :root {
     --bg: #f4f6f5; --card: #fff; --ink: #17201d; --muted: #6b7672; --line: #e3e8e6;
@@ -38,7 +72,19 @@
   .topbar { display: flex; align-items: center; gap: 6px; height: 58px; }
   .topbar h1 { flex: 1; margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.02em;
                overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .brand { display: flex; align-items: center; gap: 8px; flex: 1; font-weight: 800; font-size: 20px; letter-spacing: -.02em; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 20px; letter-spacing: -.02em;
+           border: 0; background: none; padding: 6px 10px 6px 4px; margin-left: -4px; border-radius: 12px; color: var(--ink); }
+  .brand:active { background: var(--line); }
+  .topbar .spacer { flex: 1; }
+  .theme-row { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: none; text-align: left;
+               padding: 12px 14px; border-top: 1px solid var(--line); min-height: 60px; color: var(--ink); }
+  .theme-row:first-child { border-top: 0; }
+  .theme-row:active { background: var(--brand-soft); }
+  .sw { display: inline-flex; flex: 0 0 auto; }
+  .sw i { width: 20px; height: 20px; border-radius: 50%; margin-left: -6px; border: 1.5px solid var(--line); }
+  .sw i:first-child { margin-left: 0; }
+  .tick { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 14px;
+          background: var(--brand); color: var(--on-brand); }
   .brand img { width: 30px; height: 30px; border-radius: 8px; }
   .brand span { color: var(--brand); }
   .icon-btn { width: 42px; height: 42px; flex: 0 0 42px; border: 0; border-radius: 12px; background: transparent;
@@ -332,7 +378,7 @@
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 
   function topbar(html) { $('topbar').innerHTML = html; }
-  const brandBar = '<div class="brand"><img src="icon.svg" alt=""><div>Dave<span>Shop</span></div></div>';
+  const brandBar = '<button class="brand" id="openSettings" aria-label="Abrir definições"><img src="icon.svg" alt=""><div>Dave<span>Shop</span></div></button><div class="spacer"></div>';
   const backBtn = '<button class="icon-btn" id="back" aria-label="Voltar">‹</button>';
 
   function render() {
@@ -345,9 +391,13 @@
     else if (route.tab === 'lojas') renderStores();
     else if (route.page === 'list') renderList();
     else if (route.page === 'product') renderProduct();
+    else if (route.page === 'settings') renderSettings();
+    else if (route.page === 'theme') renderTheme();
     else setTab('listas');
     const back = $('back');
     if (back) back.onclick = () => history.back();
+    const os = $('openSettings');
+    if (os) os.onclick = () => go({ page: 'settings' });
   }
 
   // ================= Separador: Listas =================
@@ -635,6 +685,45 @@
         onOk: v => { s.name = cap(v); save(); closeSheet(); render(); } });
     });
     $('main').querySelectorAll('[data-del-store]').forEach(b => b.onclick = () => deleteStore(store(b.dataset.delStore), render));
+  }
+
+  // ================= Definições =================
+  const TEMA_KEY = 'daveshop.tema';
+  function temaAtual() {
+    let id = 'auto';
+    try { id = localStorage.getItem(TEMA_KEY) || 'auto'; } catch (e) {}
+    return window.DS_TEMAS.find(t => t.id === id) || window.DS_TEMAS[0];
+  }
+  const swatches = t => '<span class="sw"><i style="background:' + t.c[0] + '"></i><i style="background:' + t.c[1] + '"></i><i style="background:' + t.c[5] + '"></i><i style="background:' + t.c[2] + '"></i></span>';
+
+  function renderSettings() {
+    topbar(backBtn + '<h1>Definições</h1>');
+    const t = temaAtual();
+    $('main').innerHTML =
+      '<div class="section-title">Aspeto</div>' +
+      '<div class="card rows"><button class="row tap" id="goTheme">' +
+        '<div class="grow"><div class="name">Estilo da app</div><div class="small muted">' + esc(t.nome) + '</div></div>' +
+        swatches(t) + '<span class="chev">›</span></button></div>';
+    $('goTheme').onclick = () => go({ page: 'theme' });
+  }
+
+  function renderTheme() {
+    topbar(backBtn + '<h1>Estilo da app</h1>');
+    const cur = temaAtual();
+    $('main').innerHTML =
+      '<p class="small muted" style="margin:6px 4px 12px">Escolhe as cores da app. A escolha fica guardada neste telemóvel.</p>' +
+      '<div class="card rows">' + window.DS_TEMAS.map(t =>
+        '<button class="theme-row" data-tema="' + t.id + '">' + swatches(t) +
+        '<div class="grow"><div class="name">' + esc(t.nome) + '</div>' +
+        (t.id === 'auto' ? '<div class="small muted">Claro ou escuro, conforme o telemóvel</div>' : (t.c[9] ? '<div class="small muted">Escuro</div>' : '')) +
+        '</div>' + (t.id === cur.id ? '<span class="tick">✓</span>' : '') + '</button>'
+      ).join('') + '</div>';
+    $('main').querySelectorAll('[data-tema]').forEach(b => b.onclick = () => {
+      try { localStorage.setItem(TEMA_KEY, b.dataset.tema); } catch (e) {}
+      const t = window.DS_aplicarTema(b.dataset.tema);
+      renderTheme();
+      toast('Estilo: ' + t.nome);
+    });
   }
 
   // ================= Folha (sheet) e diálogos =================
