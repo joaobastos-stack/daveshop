@@ -179,6 +179,15 @@
   .diff { font-size: 13px; font-weight: 600; }
   .diff.cheap { color: var(--good); }
   .diff.more { color: var(--danger); }
+  .lnk { border: 0; background: none; padding: 3px 0 0; font-size: 12px; font-weight: 600; color: var(--brand); text-align: left;
+         max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+  .lnk.add { color: var(--muted); }
+  .lnk.bad { color: var(--danger); }
+  .upd { margin-top: 10px; padding: 11px 14px; font-size: 15px; }
+  .upd:disabled { opacity: .7; }
+  .help { margin: 6px 4px 14px; }
+  .help ol { margin: 8px 0 0; padding-left: 20px; }
+  .help li { margin: 4px 0; }
 
   /* Folha */
   .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 30; display: flex; align-items: flex-end;
@@ -198,6 +207,7 @@
            background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 600;
            opacity: 0; transition: .2s; z-index: 40; pointer-events: none; max-width: 92vw; text-align: center;
            display: flex; align-items: center; gap: 14px; white-space: nowrap; }
+  .toast span { white-space: normal; }
   .toast.show { opacity: 1; transform: translateX(-50%); }
   .toast.show.has-btn { pointer-events: auto; }
   .toast button { border: 0; background: none; color: var(--bg); font-weight: 800; font-size: 14px; padding: 6px 4px;
@@ -235,6 +245,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="lojas.js"></script>
+<script src="links.js"></script>
 <script>
 (function () {
   'use strict';
@@ -301,6 +312,12 @@
       if (cur) Object.assign(cur, data); else s.stores.push(data);
     });
     s.stores.forEach(st => { if (!presetIds.has(st.id)) st.preset = false; });
+    // Cada artigo guarda: preços, links das páginas nas lojas e o resultado da última atualização automática
+    s.products.forEach(p => {
+      p.prices = p.prices && typeof p.prices === 'object' ? p.prices : {};
+      p.links = p.links && typeof p.links === 'object' ? p.links : {};
+      p.auto = p.auto && typeof p.auto === 'object' ? p.auto : {};
+    });
     return s;
   }
   let db = load();
@@ -332,7 +349,7 @@
     if (!confirm('Apagar a loja «' + s.name + '»?' + (n ? '\nOs ' + n + ' preços registados nesta loja também são apagados.' : ''))) return;
     const snap = snapshot();
     db.stores = db.stores.filter(x => x !== s);
-    db.products.forEach(p => { delete p.prices[s.id]; });
+    db.products.forEach(p => { delete p.prices[s.id]; delete p.links[s.id]; delete p.auto[s.id]; });
     if (s.preset && !db.removedPresets.includes(s.id)) db.removedPresets.push(s.id);
     save(); if (after) after(); toastUndo('Loja apagada', snap);
   }
@@ -372,9 +389,56 @@
     if (!name) return null;
     let p = findProductByName(name);
     if (p) return { p, created: false };
-    p = { id: uid(), name: cap(name), prices: {} };
+    p = { id: uid(), name: cap(name), prices: {}, links: {}, auto: {} };
     db.products.push(p);
     return { p, created: true };
+  }
+
+  // ---- Links ----
+  const isUrl = s => { try { const u = new URL(String(s).trim()); return u.protocol === 'https:' || u.protocol === 'http:'; } catch (e) { return false; } };
+  // Aceita também texto partilhado pelas apps das lojas ("Vê este produto: https://…")
+  function urlFrom(s) {
+    s = clean(s);
+    if (isUrl(s)) return s;
+    const m = s.match(/https?:\/\/\S+/);
+    return m && isUrl(m[0]) ? m[0] : null;
+  }
+  function when(ts) {
+    const d = new Date(ts), now = new Date();
+    const hm = pad(d.getHours()) + ':' + pad(d.getMinutes());
+    const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = Math.round((day(now) - day(d)) / 86400000);
+    if (diff === 0) return 'hoje ' + hm;
+    if (diff === 1) return 'ontem ' + hm;
+    return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + (d.getFullYear() !== now.getFullYear() ? '/' + d.getFullYear() : '');
+  }
+
+  // Links preparados fora da app (ficheiro links.js, feito a partir da folha de links).
+  // Só é aplicado uma vez por versão; os artigos que ainda não existem são criados.
+  function importLinks() {
+    const L = window.DAVESHOP_LINKS;
+    if (!L || !L.versao || !Array.isArray(L.artigos) || db.linksVersao === L.versao) return;
+    let comLinks = 0, novos = 0;
+    L.artigos.forEach(a => {
+      if (!a || !clean(a.nome)) return;
+      const r = getOrCreateProduct(a.nome);
+      if (!r) return;
+      if (r.created) novos++;
+      const links = a.links && typeof a.links === 'object' ? a.links : {};
+      let n = 0;
+      Object.keys(links).forEach(k => {
+        const u = urlFrom(links[k]);
+        if (!store(k) || !u) return;
+        if (r.p.links[k] !== u) delete r.p.auto[k];
+        r.p.links[k] = u; n++;
+      });
+      if (n) comLinks++;
+    });
+    db.linksVersao = L.versao;
+    save();
+    const msg = ['Links importados para ' + comLinks + (comLinks === 1 ? ' artigo' : ' artigos')];
+    if (novos) msg.push(novos + (novos === 1 ? ' artigo novo' : ' artigos novos'));
+    setTimeout(() => toast(msg.join(' · ')), 500);
   }
 
   // ================= Elementos visuais =================
@@ -425,6 +489,7 @@
     else if (route.page === 'product') renderProduct();
     else if (route.page === 'settings') renderSettings();
     else if (route.page === 'theme') renderTheme();
+    else if (route.page === 'github') renderGithub();
     else setTab('listas');
   }
 
@@ -498,7 +563,8 @@
                 '<button data-view="loja"' + (view === 'loja' ? ' class="on"' : '') + '>Por loja</button></div>' +
                 '<div class="sum"><div><div class="small muted">Total estimado</div>' +
                 '<div class="small muted">' + todo.length + (todo.length === 1 ? ' artigo' : ' artigos') + ' por comprar' +
-                (semPreco ? ' · ' + semPreco + ' sem preço' : '') + '</div></div><div class="tot">' + money(total) + '</div></div>';
+                (semPreco ? ' · ' + semPreco + ' sem preço' : '') + '</div></div><div class="tot">' + money(total) + '</div></div>' +
+                updButton();
         if (view === 'manual') {
           html += '<div class="card rows reorder" id="todoList" style="margin-top:8px">' + todo.map(i => rowHtml(i, todo.length > 1)).join('') + '</div>';
         } else {
@@ -515,7 +581,7 @@
           });
         }
       } else {
-        html += '<div class="empty" style="padding:26px"><div class="big">🎉</div>Está tudo comprado!</div>';
+        html += updButton() + '<div class="empty" style="padding:26px"><div class="big">🎉</div>Está tudo comprado!</div>';
       }
       if (done.length) html += '<div class="section-title">Comprados (' + done.length + ')</div><div class="card rows">' + done.map(i => rowHtml(i, false)).join('') + '</div>';
     }
@@ -532,6 +598,7 @@
       toastUndo('«' + (p ? p.name : 'Artigo') + '» tirado da lista', snap);
     });
     bindPriceChips($('items'));
+    if ($('updBtn')) $('updBtn').onclick = () => atualizarPrecos(l);
     if ($('todoList')) enableDrag($('todoList'), l);
   }
 
@@ -763,10 +830,11 @@
       '<div class="card" id="bestCard" style="margin-top:4px"></div>' +
       '<div class="section-title">Preço em cada loja</div>' +
       '<div class="card rows">' + stores.map(s =>
-        '<div class="row">' + logo(s, true) + '<div class="grow"><div class="name">' + esc(s.name) + '</div><div class="diff" id="d_' + s.id + '"></div></div>' +
+        '<div class="row">' + logo(s, true) + '<div class="grow"><div class="name">' + esc(s.name) + '</div><div class="diff" id="d_' + s.id + '"></div>' + linkLine(p, s) + '</div>' +
         '<input class="in pin" data-store="' + s.id + '" inputmode="decimal" placeholder="— €" value="' + priceToInput(p.prices[s.id]) + '" aria-label="Preço em ' + esc(s.name) + '"></div>'
       ).join('') + '</div>' +
-      '<p class="small muted" style="margin:10px 4px">Escreve o preço em cada loja. Para tirar um preço, apaga o valor.</p>' +
+      '<p class="small muted" style="margin:10px 4px">Escreve o preço em cada loja. Para tirar um preço, apaga o valor.<br>' +
+      'Se guardares o link da página do artigo no site da loja, o preço passa a ser atualizado pelo botão «Atualizar preços» da lista.</p>' +
       '<button class="btn danger-t block" id="pDel" style="margin-top:24px">🗑️ Apagar artigo</button>';
     $('pDel').onclick = () => deleteProduct(p, () => history.back());
 
@@ -794,6 +862,45 @@
       });
       inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); });
     });
+    $('main').querySelectorAll('[data-link]').forEach(b => b.onclick = () => editLink(p, store(b.dataset.link)));
+  }
+
+  // Linha pequena por baixo do nome da loja: link e estado da última atualização automática
+  function linkLine(p, s) {
+    const u = p.links[s.id], a = p.auto[s.id];
+    if (!u) return '<button class="lnk add" data-link="' + s.id + '">＋ Link</button>';
+    let st = 'Link guardado';
+    if (a && a.ok) st = 'Atualizado ' + when(a.at);
+    else if (a) st = 'Falhou ' + when(a.at);
+    return '<button class="lnk' + (a && !a.ok ? ' bad' : '') + '" data-link="' + s.id + '">' + (a && !a.ok ? '⚠️ ' : '🔗 ') + esc(st) + '</button>';
+  }
+
+  function editLink(p, s) {
+    if (!s) return;
+    const u = p.links[s.id] || '', a = p.auto[s.id];
+    openSheet('<h3>Link no ' + esc(s.name) + '</h3>' +
+      '<p class="small muted" style="margin:-6px 0 12px">Cola o endereço da página de «' + esc(p.name) + '» no site da loja.</p>' +
+      '<form id="lf" autocomplete="off" novalidate><input class="in" id="lIn" type="url" inputmode="url" maxlength="2000" placeholder="https://…" value="' + esc(u) + '">' +
+      '<div class="err" id="lErr">' + (a && !a.ok ? esc('Última tentativa (' + when(a.at) + '): ' + (a.erro || 'preço não encontrado')) : '') + '</div>' +
+      (u ? '<div class="menu"><button type="button" class="btn ghost" id="lOpen">↗️ Abrir a página</button>' +
+           '<button type="button" class="btn danger-t" id="lDel">🗑️ Apagar link</button></div>' : '') +
+      '<div class="acts"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary" type="submit">Guardar</button></div></form>');
+    const inp = $('lIn');
+    if (!u) setTimeout(() => inp.focus(), 200);
+    const done = () => { save(); closeSheet(); render(); };
+    if (u) {
+      $('lOpen').onclick = () => window.open(u, '_blank', 'noopener');
+      $('lDel').onclick = () => { delete p.links[s.id]; delete p.auto[s.id]; done(); toast('Link apagado'); };
+    }
+    $('lf').onsubmit = e => {
+      e.preventDefault();
+      const raw = clean(inp.value);
+      if (!raw) { if (u) { delete p.links[s.id]; delete p.auto[s.id]; done(); toast('Link apagado'); } else closeSheet(); return; }
+      const v = urlFrom(raw);
+      if (!v) { $('lErr').textContent = 'Isto não parece um link. Deve começar por https://'; return; }
+      if (v !== u) delete p.auto[s.id];
+      p.links[s.id] = v; done(); toast('Link guardado');
+    };
   }
 
   function productMenu(p) {
@@ -856,8 +963,162 @@
       '<div class="section-title">Aspeto</div>' +
       '<div class="card rows"><button class="row tap" id="goTheme">' +
         '<div class="grow"><div class="name">Estilo da app</div><div class="small muted">' + esc(t.nome) + '</div></div>' +
-        swatches(t) + '<span class="chev">›</span></button></div>';
+        swatches(t) + '<span class="chev">›</span></button></div>' +
+      '<div class="section-title">Preços automáticos</div>' +
+      '<div class="card rows"><button class="row tap" id="goGithub">' +
+        '<div class="grow"><div class="name">Chave do GitHub</div><div class="small muted">' +
+        (getToken() ? 'Guardada neste telemóvel' : 'Ainda não foi introduzida') + '</div></div><span class="chev">›</span></button></div>';
     $('goTheme').onclick = () => go({ page: 'theme' });
+    $('goGithub').onclick = () => go({ page: 'github' });
+  }
+
+  // ================= Preços automáticos (GitHub) =================
+  // A app pede ao GitHub para correr o script .github/workflows/precos.yml com os links da lista aberta.
+  // O script grava o resultado no ramo «precos» (resultados/<id>.json) e a app vai lá buscá-lo.
+  const GH_REPO = 'joaobastos-stack/daveshop';
+  const GH_WF = 'precos.yml';
+  const GH_BRANCH = 'main';
+  const TOKEN_KEY = 'daveshop.github';
+  const PEND_KEY = 'daveshop.pendente';
+  const getToken = () => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } };
+  const setToken = v => { try { if (v) localStorage.setItem(TOKEN_KEY, v); else localStorage.removeItem(TOKEN_KEY); } catch (e) {} };
+  const getPend = () => { try { return JSON.parse(localStorage.getItem(PEND_KEY)) || null; } catch (e) { return null; } };
+  function setPend(v) {
+    try { if (v) localStorage.setItem(PEND_KEY, JSON.stringify(v)); else localStorage.removeItem(PEND_KEY); } catch (e) {}
+    const b = $('updBtn');
+    if (b) { b.outerHTML = updButton(); const l = list(route.id); if (l && $('updBtn')) $('updBtn').onclick = () => atualizarPrecos(l); }
+  }
+  function updButton() {
+    const pd = getPend();
+    return '<button class="btn ghost block upd" id="updBtn"' + (pd ? ' disabled' : '') + '>' +
+      (pd ? '⏳ A atualizar preços… (1 a 2 minutos)' : '🔄 Atualizar preços') + '</button>';
+  }
+
+  function gh(method, path, body, raw) {
+    const headers = { 'Authorization': 'Bearer ' + getToken(), 'Accept': raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' };
+    if (body) headers['Content-Type'] = 'application/json';
+    return fetch('https://api.github.com/repos/' + GH_REPO + path, { method, headers, cache: 'no-store', body: body ? JSON.stringify(body) : undefined });
+  }
+  function ghErro(status) {
+    if (status === 401) return 'A chave do GitHub não é válida ou expirou';
+    if (status === 403) return 'A chave do GitHub não tem as permissões necessárias';
+    if (status === 404) return 'A chave não tem acesso ao repositório, ou o script ainda não está no GitHub';
+    if (status === 422) return 'O GitHub recusou o pedido (' + status + ')';
+    return 'O GitHub respondeu com erro ' + status;
+  }
+
+  async function atualizarPrecos(l) {
+    if (getPend()) { toast('Já está a decorrer uma atualização'); return; }
+    if (!getToken()) {
+      openSheet('<h3>Falta a chave do GitHub</h3><p class="muted" style="margin-top:0">Para a app poder ir buscar os preços, introduz primeiro a chave do GitHub nas definições.</p>' +
+        '<div class="acts"><button class="btn ghost" data-close>Agora não</button><button class="btn primary" id="toGh">Abrir</button></div>');
+      $('toGh').onclick = () => { closeSheet(); go({ page: 'github' }); };
+      return;
+    }
+    const itens = [], seen = new Set();
+    l.items.forEach(it => {
+      const p = product(it.productId);
+      if (!p || seen.has(p.id)) return;
+      seen.add(p.id);
+      Object.keys(p.links).forEach(sid => { if (store(sid) && isUrl(p.links[sid])) itens.push({ p: p.id, l: sid, u: p.links[sid] }); });
+    });
+    if (!itens.length) { toast('Nenhum artigo desta lista tem links'); return; }
+    const id = uid();
+    const pedido = JSON.stringify({ id, itens });
+    if (pedido.length > 60000) { toast('São demasiados links de uma vez'); return; }
+    setPend({ id, at: Date.now(), n: itens.length });
+    let r;
+    try { r = await gh('POST', '/actions/workflows/' + GH_WF + '/dispatches', { ref: GH_BRANCH, inputs: { pedido } }); }
+    catch (e) { setPend(null); toast('Sem ligação à internet'); return; }
+    if (r.status !== 204) { setPend(null); toast(ghErro(r.status)); return; }
+    toast('A ir buscar ' + itens.length + (itens.length === 1 ? ' preço' : ' preços') + '…');
+    esperarResultado();
+  }
+
+  let pollT = null;
+  function esperarResultado() {
+    clearTimeout(pollT);
+    const pd = getPend();
+    if (!pd) return;
+    if (Date.now() - pd.at > 10 * 60000) { setPend(null); toast('A atualização demorou demasiado. Tenta outra vez.'); return; }
+    pollT = setTimeout(async () => {
+      let r;
+      try { r = await gh('GET', '/contents/resultados/' + pd.id + '.json?ref=precos', null, true); }
+      catch (e) { esperarResultado(); return; }
+      if (r.status === 200) {
+        let d = null;
+        try { d = await r.json(); } catch (e) {}
+        if (d && d.id === pd.id) { aplicarResultado(d); return; }
+      } else if (r.status === 401 || r.status === 403) { setPend(null); toast(ghErro(r.status)); return; }
+      // Ainda não está pronto: ver se o script falhou
+      if (Date.now() - pd.at > 60000 && await scriptFalhou(pd.id)) {
+        setPend(null); toast('O script de preços falhou no GitHub. Tenta outra vez.'); return;
+      }
+      esperarResultado();
+    }, 6000);
+  }
+  async function scriptFalhou(id) {
+    try {
+      const r = await gh('GET', '/actions/workflows/' + GH_WF + '/runs?per_page=10');
+      if (r.status !== 200) return false;
+      const d = await r.json();
+      const run = (d.workflow_runs || []).find(x => String(x.display_title || '').includes(id));
+      return !!(run && run.status === 'completed' && run.conclusion !== 'success');
+    } catch (e) { return false; }
+  }
+  function aplicarResultado(d) {
+    const at = Date.parse(d.quando) || Date.now();
+    let ok = 0, falha = 0;
+    (d.resultados || []).forEach(x => {
+      const p = product(x.p);
+      if (!p || !store(x.l) || p.links[x.l] !== x.u) return; // artigo apagado ou link mudado entretanto
+      if (Number.isInteger(x.preco) && x.preco > 0) { p.prices[x.l] = x.preco; p.auto[x.l] = { at, ok: true }; ok++; }
+      else { p.auto[x.l] = { at, ok: false, erro: String(x.erro || 'preço não encontrado').slice(0, 200) }; falha++; }
+    });
+    save();
+    setPend(null);
+    if (route.page !== 'list') render();
+    else { const l = list(route.id); if (l) drawItems(l); }
+    const msg = [];
+    if (ok) msg.push('✓ ' + ok + (ok === 1 ? ' preço atualizado' : ' preços atualizados'));
+    if (falha) msg.push(falha + (falha === 1 ? ' falhou' : ' falharam'));
+    toast(msg.join(' · ') || 'Nenhum preço recebido');
+  }
+
+  function renderGithub() {
+    topbar(backBtn + '<h1>Chave do GitHub</h1>');
+    const tem = !!getToken();
+    $('main').innerHTML =
+      '<div class="help small muted">A chave deixa a app pedir ao GitHub que vá buscar os preços aos sites das lojas. ' +
+      'Fica guardada só neste telemóvel.' +
+      '<ol><li>No GitHub, abre <b>Settings › Developer settings › Personal access tokens › Fine-grained tokens</b> e carrega em <b>Generate new token</b>.</li>' +
+      '<li>Em <b>Repository access</b> escolhe <b>Only select repositories</b> e o repositório <b>daveshop</b>.</li>' +
+      '<li>Em <b>Permissions</b>, dá <b>Actions: Read and write</b> e <b>Contents: Read-only</b>.</li>' +
+      '<li>Copia a chave (começa por github_pat_) e cola-a aqui.</li></ol></div>' +
+      '<form id="tkF" autocomplete="off"><input class="in" id="tkIn" type="password" autocomplete="off" spellcheck="false" placeholder="' +
+      (tem ? 'Chave guardada · cola outra para a trocar' : 'github_pat_…') + '">' +
+      '<div class="err" id="tkErr"></div>' +
+      '<button class="btn primary block" type="submit">Guardar e testar</button></form>' +
+      (tem ? '<button class="btn ghost block" id="tkTest" style="margin-top:10px">Testar a ligação</button>' +
+             '<button class="btn danger-t block" id="tkDel" style="margin-top:10px">Apagar a chave</button>' : '');
+    const testar = async () => {
+      $('tkErr').style.color = 'var(--muted)'; $('tkErr').textContent = 'A testar…';
+      let r;
+      try { r = await gh('GET', '/actions/workflows/' + GH_WF); } catch (e) { r = null; }
+      const ok = r && r.status === 200;
+      $('tkErr').style.color = ok ? 'var(--good)' : 'var(--danger)';
+      $('tkErr').textContent = ok ? '✓ Ligação a funcionar' : (r ? ghErro(r.status) : 'Sem ligação à internet');
+    };
+    $('tkF').onsubmit = e => {
+      e.preventDefault();
+      const v = clean($('tkIn').value).replace(/\s/g, '');
+      if (!v) { if (tem) testar(); else { $('tkErr').textContent = 'Cola a chave primeiro.'; } return; }
+      setToken(v); renderGithub(); testar();
+    };
+    if (tem) {
+      $('tkTest').onclick = testar;
+      $('tkDel').onclick = () => { if (confirm('Apagar a chave do GitHub deste telemóvel?')) { setToken(''); renderGithub(); toast('Chave apagada'); } };
+    }
   }
 
   function renderTheme() {
@@ -921,7 +1182,9 @@
   }
 
   save(); // grava as lojas incluídas na app logo na primeira abertura
+  importLinks();
   render();
+  if (getPend()) esperarResultado(); // continua uma atualização que ficou a meio (app fechada entretanto)
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

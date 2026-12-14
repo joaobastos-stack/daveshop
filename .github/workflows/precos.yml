@@ -1,0 +1,61 @@
+# DaveShop — vai buscar os preços aos sites das lojas.
+# Só corre quando a app carrega em «Atualizar preços» (nunca corre sozinho).
+# O resultado fica no ramo «precos», em resultados/<id>.json, de onde a app o lê.
+
+name: Atualizar preços
+run-name: Preços ${{ fromJSON(inputs.pedido).id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      pedido:
+        description: Pedido enviado pela app (artigos e links)
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: precos
+  cancel-in-progress: false
+
+jobs:
+  precos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Preparar o ramo «precos»
+        run: |
+          if git ls-remote --exit-code --heads origin precos >/dev/null; then
+            git fetch --depth 1 origin precos
+            git worktree add --detach ../saida FETCH_HEAD
+          else
+            git worktree add --orphan -b precos ../saida
+          fi
+
+      - name: Ir buscar os preços
+        env:
+          PEDIDO: ${{ inputs.pedido }}
+        run: node precos/atualizar.mjs ../saida/resultados
+
+      - name: Guardar o resultado
+        working-directory: ../saida
+        env:
+          PEDIDO_ID: ${{ fromJSON(inputs.pedido).id }}
+        run: |
+          git config user.name "DaveShop"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A resultados
+          git commit -q -m "Preços $PEDIDO_ID"
+          for i in 1 2 3; do
+            git push -q origin HEAD:refs/heads/precos && exit 0
+            git fetch -q --depth 1 origin precos && git rebase -q FETCH_HEAD || true
+            sleep 3
+          done
+          exit 1
