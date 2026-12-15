@@ -1,0 +1,45 @@
+{
+ "id": "teste1797339976",
+ "quando": "2026-12-15T13:06:35.758Z",
+ "resultados": [
+  {
+   "p": "t1",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/limpeza/sacos-do-lixo/sacos-do-lixo-com-fecho-facil-30l-pingo-doce-1002199.html",
+   "preco": 179,
+   "erro": null,
+   "n": 30
+  },
+  {
+   "p": "t2",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/casa-e-eletrodomesticos/guardanapos-e-rolos-de-cozinha/rolos-de-cozinha/rolo-de-cozinha-2-folhas-mega-1%3D10-rolos-pingo-doce-723192.html",
+   "preco": 329,
+   "erro": null,
+   "n": 10
+  },
+  {
+   "p": "t3",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/limpeza/roupa/detergentes/detergente-maquina-da-roupa-liquido-talco-ultra-1004041.html",
+   "preco": 299,
+   "erro": null
+  },
+  {
+   "p": "t4",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/limpeza/roupa/amaciadores-e-perfumadores/amaciador-roupa-essencia-azul-comfort-1001113.html",
+   "preco": 449,
+   "erro": null
+  },
+  {
+   "p": "t5",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/mercearia/conservas/atum/atum-posta-em-oleo-pingo-doce-753720.html",
+   "preco": 99,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.085
+  }
+ ]
+}
