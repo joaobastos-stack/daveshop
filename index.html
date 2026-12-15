@@ -370,18 +370,17 @@
   // (embalagem lida no site da loja); os outros pelo preço da embalagem.
   // Devolve { store, price (embalagem), pu (por dose/L/kg, em cêntimos, sem arredondar), u, q }.
   function unitMode(p) {
-    const n = {};
-    let doses = false, unid = false;
+    // Usa a medida que mais lojas indicam; em empate: dose, depois unidade, depois L/kg
+    const n = { dose: 0, un: 0, L: 0, kg: 0 };
     db.stores.forEach(s => {
       const e = p.emb[s.id];
       if (!e || p.prices[s.id] == null) return;
-      if (e.d) doses = true;
-      if (e.n) unid = true;
-      if (e.u) n[e.u] = (n[e.u] || 0) + 1;
+      if (e.d) n.dose++;
+      if (e.n) n.un++;
+      if (e.u) n[e.u]++;
     });
-    if (doses) return 'dose';
-    if (unid) return 'un';
-    return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || null;
+    const best = ['dose', 'un', 'L', 'kg'].reduce((a, k) => (n[k] > (a ? n[a] : 0) ? k : a), null);
+    return best;
   }
   function unitQty(e, u) { return !e ? null : u === 'dose' ? (e.d || null) : u === 'un' ? (e.n || null) : (e.u === u ? e.q : null); }
   function unitPrice(p, s, u) {

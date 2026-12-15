@@ -110,7 +110,11 @@ const UNI = { ml: ['L', 0.001], cl: ['L', 0.01], dl: ['L', 0.1], l: ['L', 1], lt
               g: ['kg', 0.001], gr: ['kg', 0.001], grs: ['kg', 0.001], kg: ['kg', 1], kgs: ['kg', 1] };
 const num = s => Number(String(s).replace(',', '.'));
 export function lerEmbalagem(txt) {
-  const t = ent(String(txt || '')).toLowerCase().replace(/\s+/g, ' ');
+  let t = ent(String(txt || '')).toLowerCase().replace(/\s+/g, ' ');
+  // Conservas: conta o peso escorrido ("emb. 120 gr (peso escorrido 85 gr)", "385 (250)G")
+  const esc = t.match(/escorrido\s*([^)]*)/);
+  if (esc) t = esc[1];
+  else t = t.replace(/(\d+(?:[.,]\d+)?)\s*\(\s*(\d+(?:[.,]\d+)?)\s*\)\s*(g|gr|grs|kg|ml|cl|l|lt)\b/, '$2 $3');
   let m = t.match(/(\d+)\s*(?:x|×)\s*(\d+(?:[.,]\d+)?)\s*(ml|cl|dl|lts?|litros?|l|grs?|g|kgs?)\b/);
   if (m && UNI[m[3]]) { const [u, f] = UNI[m[3]]; return { u, q: Number(m[1]) * num(m[2]) * f }; }
   m = t.match(/(\d+(?:[.,]\d+)?)\s*(ml|cl|dl|lts?|litros?|l|grs?|g|kgs?)\b/);
@@ -168,13 +172,17 @@ export function extrairDoses(html, url, preco) {
 
 // ---------- Preço por unidade ----------
 // Sacos do lixo, rolos, latas…: quantas unidades traz a embalagem (só conta se forem 2 ou mais).
-const UNIDADES = /(\d{1,4})\s*(?:un\b\.?|unid\b\.?|unidades|sacos|rolos|latas|pacotes|garrafas|ovos)/i;
+const UNIDADES = /(\d{1,4})\s*(?:un\b\.?|uni\b\.?|unid\b\.?|unidades|sacos|rolos|latas|pacotes|garrafas|ovos)/i;
 export function extrairContagem(html) {
   let m;
   const ok = n => (n >= 2 && n <= 1000 ? n : null);
   if ((m = html.match(/class\s*=\s*["'][^"']*product-unit-measure[^"']*["'][^>]*>\s*(\d{1,4})\s*un\b/i)) && ok(Number(m[1]))) return Number(m[1]);
-  if ((m = html.match(/class\s*=\s*["'][^"']*ct-pdp--unit[^"']*["'][^>]*>[^<\d]*(\d{1,4})\s*(?:un|unid)/i)) && ok(Number(m[1]))) return Number(m[1]);
-  for (const n of nomesDaPagina(html)) { const x = n.match(UNIDADES); if (x && ok(Number(x[1]))) return Number(x[1]); }
+  // Continente: "emb. 20 un", "4 rolos", "2 rolos = 6 rolos" (conta o número depois do "=")
+  if ((m = html.match(/class\s*=\s*["'][^"']*ct-pdp--unit[^"']*["'][^>]*>([^<]+)</i))) {
+    const t = ent(m[1]), x = t.match(/=\s*(\d{1,4})\s*(?:rolos|un)/i) || t.match(UNIDADES);
+    if (x && ok(Number(x[1]))) return Number(x[1]);
+  }
+  for (const n of nomesDaPagina(html)) { const x = n.match(/=\s*(\d{1,4})\s*(?:rolos|r\b|un)/i) || n.match(UNIDADES); if (x && ok(Number(x[1]))) return Number(x[1]); }
   return null;
 }
 
