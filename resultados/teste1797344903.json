@@ -1,0 +1,60 @@
+{
+ "id": "teste1797344903",
+ "quando": "2026-12-15T14:28:35.917Z",
+ "resultados": [
+  {
+   "p": "a23",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/produtos-frescos/gastronomia/pizzas-refrigeradas/pizza-fiambre-e-queijo-auchan-405-g/3041278.html",
+   "preco": 269,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.405
+  },
+  {
+   "p": "c23",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/pizza-fresca-romana-continente-6716050.html",
+   "preco": 269,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.415
+  },
+  {
+   "p": "a34",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/bebidas-e-garrafeira/refrigerantes/refrigerantes-com-gas/refrigerante-com-gas-fanta-zero-laranja-1.5l-%28sdr%29/4013448.html",
+   "preco": 99,
+   "erro": null,
+   "uni": "L",
+   "q": 1.5
+  },
+  {
+   "p": "c34",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/refrigerante-com-gas-laranja-sem-acucar-fanta-8771824.html",
+   "preco": 99,
+   "erro": null,
+   "uni": "L",
+   "q": 1.5
+  },
+  {
+   "p": "a36",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/bebidas-e-garrafeira/sumos-e-nectares/nectares/nectar-compal-classico-manga-1l/383481.html",
+   "preco": 129,
+   "erro": null,
+   "uni": "L",
+   "q": 1
+  },
+  {
+   "p": "c36",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/nectar-manga-compal-classico-2482578.html",
+   "preco": 129,
+   "erro": null,
+   "uni": "L",
+   "q": 1
+  }
+ ]
+}
