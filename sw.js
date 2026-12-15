@@ -1,7 +1,7 @@
 // DaveShop — service worker: permite abrir a app sem internet.
-const CACHE = 'daveshop-v15';
+const CACHE = 'daveshop-v16';
 const FILES = ['./', './index.html', './lojas.js', './links.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png',
-  './logos/pingo-doce.png', './logos/spar.png', './logos/auchan.png', './logos/continente.png', './logos/lidl.png', './logos/bolama.png', './logos/eleclerc.png', './logos/intermarche.png', './logos/belita.png'];
+  './logos/pingo-doce.png', './logos/spar.png', './logos/auchan.png', './logos/continente.png', './logos/lidl.png', './logos/bolama.png', './logos/eleclerc.png', './logos/intermarche.png', './logos/belita.png', './logos/mercadona.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

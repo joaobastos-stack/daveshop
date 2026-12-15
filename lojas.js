@@ -16,5 +16,6 @@ window.DAVESHOP_LOJAS = [
   { id: "bolama",      nome: "Bolama",      cor: "#1d3f8f", logo: "logos/bolama.png" },
   { id: "eleclerc",    nome: "E.Leclerc",   cor: "#0d70b6", logo: "logos/eleclerc.png" },
   { id: "intermarche", nome: "Intermarché", cor: "#e2231a", logo: "logos/intermarche.png" },
-  { id: "belita",      nome: "Belita",      cor: "#f07d00", logo: "logos/belita.png" }
+  { id: "belita",      nome: "Belita",      cor: "#f07d00", logo: "logos/belita.png" },
+  { id: "mercadona",   nome: "Mercadona",   cor: "#00965e", logo: "logos/mercadona.png" }
 ];

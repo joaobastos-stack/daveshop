@@ -313,7 +313,9 @@
         const same = s.stores.find(x => !presetIds.has(x.id) && norm(x.name) === norm(p.nome));
         if (same) {
           s.products.forEach(pr => {
-            if (pr.prices && pr.prices[same.id] != null) { pr.prices[p.id] = pr.prices[same.id]; delete pr.prices[same.id]; }
+            ['prices', 'links', 'auto', 'emb'].forEach(k => {
+              if (pr[k] && pr[k][same.id] != null) { pr[k][p.id] = pr[k][same.id]; delete pr[k][same.id]; }
+            });
           });
           cur = same;
         }
