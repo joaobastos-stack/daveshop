@@ -140,7 +140,8 @@ function nomeJsonLd(html) {
 // Detergentes, pastilhas, cápsulas: número de doses, lido no nome do artigo ou nas medidas da página.
 const DOSE = /(\d{1,4})\s*(?:doses?|dos\b\.?|lavagens?|lav\b\.?|pastilhas?|c[aá]psulas?|caps\b\.?|pods?|saquetas?|tabs?)\b/i;
 export function lerDoses(txt) {
-  const m = ent(String(txt || '')).match(DOSE);
+  const t = ent(String(txt || ''));
+  const m = t.match(DOSE) || t.match(/\b(\d{2,4})\s?D\b/); // "COMFORT ESSÊNCIA AZUL 105D"
   const d = m ? Number(m[1]) : 0;
   return d > 0 && d <= 1000 ? d : null;
 }
