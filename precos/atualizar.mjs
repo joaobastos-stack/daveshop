@@ -132,6 +132,38 @@ function nomeJsonLd(html) {
   }
   return null;
 }
+// ---------- Preço por dose ----------
+// Detergentes, pastilhas, cápsulas: número de doses, lido no nome do artigo ou nas medidas da página.
+const DOSE = /(\d{1,4})\s*(?:doses?|lavagens?|lav\b\.?|pastilhas?|c[aá]psulas?|caps\b\.?|pods?|saquetas?|tabs?)\b/i;
+export function lerDoses(txt) {
+  const m = ent(String(txt || '')).match(DOSE);
+  const d = m ? Number(m[1]) : 0;
+  return d > 0 && d <= 1000 ? d : null;
+}
+function nomesDaPagina(html) {
+  const out = [];
+  const n = nomeJsonLd(html); if (n) out.push(n);
+  let m = html.match(/<h1[^>]*class\s*=\s*["'][^"']*(?:product-name|pdp-name|product-title)[^"']*["'][^>]*>([^<]+)</i); if (m) out.push(m[1]);
+  m = html.match(/<meta[^>]*property\s*=\s*["']og:title["'][^>]*content\s*=\s*["']([^"']+)["']/i); if (m) out.push(m[1]);
+  m = html.match(/<title[^>]*>([^<]+)</i); if (m) out.push(m[1]);
+  return out.map(ent);
+}
+export function extrairDoses(html, url, preco) {
+  let m;
+  // Continente: <span class="ct-pdp--unit">emb. 40 doses</span>
+  if ((m = html.match(/class\s*=\s*["'][^"']*ct-pdp--unit[^"']*["'][^>]*>([^<]+)</i))) { const d = lerDoses(m[1]); if (d) return d; }
+  // Pingo Doce: <h1 class="product-unit-measure">104 Un | 0,16 €/Un</h1>, quando o artigo é de pastilhas/cápsulas/doses
+  const nomes = nomesDaPagina(html);
+  for (const n of nomes) { const d = lerDoses(n); if (d) return d; }
+  if ((m = html.match(/class\s*=\s*["'][^"']*product-unit-measure[^"']*["'][^>]*>\s*(\d{1,4})\s*un\b/i)) &&
+      nomes.some(n => /pastilh|c[aá]psul|dose|lavag|pods?\b|saquet/i.test(n))) return Number(m[1]);
+  // Auchan e outras: "0.16 €/Dose" ou "0,12 €/Lav"
+  if ((m = ent(html).replace(/&euro;/g, '€').match(/(\d+(?:[.,]\d+)?)\s*€\s*\/\s*(?:dose|lav(?:agem)?)\b/i)) && preco) {
+    const pu = paraCentimos(m[1]); if (valido(pu)) { const d = Math.round(preco / pu); if (d > 0 && d <= 1000) return d; }
+  }
+  return null;
+}
+
 export function extrairUnidade(html, url, preco) {
   let host = '';
   try { host = new URL(url).hostname.toLowerCase(); } catch (e) {}
@@ -221,16 +253,18 @@ export async function processar(pedido, obter = obterPagina) {
         const e = extrairPreco(html, it.u);
         if (e) {
           const uni = extrairUnidade(html, it.u, e.preco);
-          res = { preco: e.preco, erro: null, fonte: e.fonte, uni };
+          const doses = extrairDoses(html, it.u, e.preco);
+          res = { preco: e.preco, erro: null, fonte: e.fonte, uni, doses };
         } else res = { preco: null, erro: 'preço não encontrado na página' };
       } catch (err) {
         res = { preco: null, erro: err && err.name === 'TimeoutError' ? 'o site demorou demasiado a responder' : String(err && err.message || err) };
       }
       porLink.set(it.u, res);
-      console.log((res.preco != null ? '✓ ' + (res.preco / 100).toFixed(2) + ' €' + (res.uni ? ' (' + res.uni.q + ' ' + res.uni.u + ')' : '') : '✗ ' + res.erro) + '  ' + it.l + '  ' + it.u);
+      console.log((res.preco != null ? '✓ ' + (res.preco / 100).toFixed(2) + ' €' + (res.uni ? ' (' + res.uni.q + ' ' + res.uni.u + ')' : '') + (res.doses ? ' (' + res.doses + ' doses)' : '') : '✗ ' + res.erro) + '  ' + it.l + '  ' + it.u);
     }
     const r = { p: it.p, l: it.l, u: it.u, preco: res.preco, erro: res.erro };
     if (res.uni) { r.uni = res.uni.u; r.q = res.uni.q; } // embalagem em litros ou kg (para o preço por L/kg)
+    if (res.doses) r.d = res.doses;                       // número de doses (para o preço por dose)
     resultados.push(r);
   }
   return { id: pedido.id, quando: new Date().toISOString(), resultados };
