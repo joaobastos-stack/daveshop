@@ -179,6 +179,8 @@
   .diff { font-size: 13px; font-weight: 600; }
   .diff.cheap { color: var(--good); }
   .diff.more { color: var(--danger); }
+  .unit { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .unit:empty { display: none; }
   .lnk { border: 0; background: none; padding: 3px 0 0; font-size: 12px; font-weight: 600; color: var(--brand); text-align: left;
          max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
   .lnk.add { color: var(--muted); }
@@ -322,6 +324,7 @@
       p.prices = p.prices && typeof p.prices === 'object' ? p.prices : {};
       p.links = p.links && typeof p.links === 'object' ? p.links : {};
       p.auto = p.auto && typeof p.auto === 'object' ? p.auto : {};
+      p.emb = p.emb && typeof p.emb === 'object' ? p.emb : {}; // embalagem lida no site: { loja: { u: 'L' | 'kg', q } }
     });
     return s;
   }
@@ -354,18 +357,40 @@
     if (!confirm('Apagar a loja «' + s.name + '»?' + (n ? '\nOs ' + n + ' preços registados nesta loja também são apagados.' : ''))) return;
     const snap = snapshot();
     db.stores = db.stores.filter(x => x !== s);
-    db.products.forEach(p => { delete p.prices[s.id]; delete p.links[s.id]; delete p.auto[s.id]; });
+    db.products.forEach(p => { delete p.prices[s.id]; delete p.links[s.id]; delete p.auto[s.id]; delete p.emb[s.id]; });
     if (s.preset && !db.removedPresets.includes(s.id)) db.removedPresets.push(s.id);
     save(); if (after) after(); toastUndo('Loja apagada', snap);
   }
 
+  // Loja mais barata de um artigo.
+  // Artigos vendidos ao litro ou ao kg (embalagem lida no site da loja) comparam-se pelo preço por L/kg;
+  // os outros pelo preço da embalagem. Devolve { store, price (embalagem), pu (por L/kg), u, q }.
+  function unitMode(p) {
+    const n = {};
+    db.stores.forEach(s => { const e = p.emb[s.id]; if (e && p.prices[s.id] != null) n[e.u] = (n[e.u] || 0) + 1; });
+    return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || null;
+  }
+  function unitPrice(p, s, u) {
+    const e = p.emb[s.id], v = p.prices[s.id];
+    return e && v != null && (!u || e.u === u) ? Math.round(v / e.q) : null;
+  }
   function cheapest(p) {
+    const u = unitMode(p);
     let best = null;
     db.stores.forEach(s => {
       const v = p.prices[s.id];
-      if (v != null && (!best || v < best.price)) best = { store: s, price: v };
+      if (v == null) return;
+      if (u) {
+        const pu = unitPrice(p, s, u);
+        if (pu != null && (!best || pu < best.pu)) best = { store: s, price: v, pu, u, q: p.emb[s.id].q };
+      } else if (!best || v < best.price) best = { store: s, price: v };
     });
     return best;
+  }
+  const shown = b => b.pu != null ? money(b.pu) + '/' + b.u : money(b.price);
+  function fmtQ(q, u) {
+    if (q < 1) return Math.round(q * 1000) + (u === 'L' ? ' ml' : ' g');
+    return q.toLocaleString('pt-PT', { maximumFractionDigits: 2 }) + ' ' + u;
   }
   const priceCount = p => db.stores.filter(s => p.prices[s.id] != null).length;
 
@@ -394,7 +419,7 @@
     if (!name) return null;
     let p = findProductByName(name);
     if (p) return { p, created: false };
-    p = { id: uid(), name: cap(name), prices: {}, links: {}, auto: {} };
+    p = { id: uid(), name: cap(name), prices: {}, links: {}, auto: {}, emb: {} };
     db.products.push(p);
     return { p, created: true };
   }
@@ -434,7 +459,7 @@
       Object.keys(links).forEach(k => {
         const u = urlFrom(links[k]);
         if (!store(k) || !u) return;
-        if (r.p.links[k] !== u) delete r.p.auto[k];
+        if (r.p.links[k] !== u) { delete r.p.auto[k]; delete r.p.emb[k]; }
         r.p.links[k] = u; n++;
       });
       if (n) comLinks++;
@@ -455,7 +480,7 @@
   function priceChip(p) {
     const b = cheapest(p);
     if (!b) return '<button class="price none" data-prod="' + p.id + '">Sem preço</button>';
-    return '<button class="price" data-prod="' + p.id + '" aria-label="Comparar preços">' + logo(b.store) + money(b.price) + '</button>';
+    return '<button class="price" data-prod="' + p.id + '" aria-label="Comparar preços">' + logo(b.store) + shown(b) + '</button>';
   }
 
   // ================= Navegação =================
@@ -798,7 +823,7 @@
         const b = cheapest(p), n = priceCount(p);
         return '<div class="row" style="padding:0 6px 0 0"><button class="row tap grow" data-p="' + p.id + '"><div class="grow"><div class="name">' + esc(p.name) + '</div>' +
           '<div class="small muted">' + (n ? n + (n === 1 ? ' loja' : ' lojas') : 'Sem preços') + '</div></div>' +
-          (b ? '<span class="price">' + logo(b.store) + money(b.price) + '</span>' : '') + '<span class="chev">›</span></button>' +
+          (b ? '<span class="price">' + logo(b.store) + shown(b) + '</span>' : '') + '<span class="chev">›</span></button>' +
           '<button class="icon-btn del" data-del-p="' + p.id + '" aria-label="Apagar artigo">🗑️</button></div>';
       }).join('') + '</div>';
       $('pList').innerHTML = html;
@@ -847,7 +872,7 @@
   async function enviarListaImagem(l) {
     const todo = l.items.filter(i => !i.done && product(i.productId));
     if (!todo.length) { toast('Não há artigos por comprar'); return; }
-    const linhas = todo.map(i => { const p = product(i.productId), b = cheapest(p); return { nome: p.name, st: b ? b.store : null, preco: b ? b.price : null }; });
+    const linhas = todo.map(i => { const p = product(i.productId), b = cheapest(p); return { nome: p.name, st: b ? b.store : null, preco: b ? b.price : null, b }; });
     // Na vista «Por loja», a imagem fica agrupada por loja, como no ecrã
     let blocos;
     if (l.view === 'loja') {
@@ -913,9 +938,15 @@
         drawLogo(x.st, P + 4, ly, 64);
         g.textAlign = 'right';
         g.font = (x.preco != null ? '700 40px ' : 'italic 400 32px ') + FONT; g.fillStyle = x.preco != null ? ink : muted;
-        const pt = x.preco != null ? money(x.preco) : 'sem preço';
-        g.fillText(pt, W - P - 4, y + RH / 2);
-        const pw = g.measureText(pt).width;
+        const pt = x.preco != null ? shown(x.b) : 'sem preço';
+        const dois = x.b && x.b.pu != null; // ao litro/kg: por baixo, a embalagem e o preço a pagar
+        g.fillText(pt, W - P - 4, y + RH / 2 - (dois ? 14 : 0));
+        let pw = g.measureText(pt).width;
+        if (dois) {
+          const sub = fmtQ(x.b.q, x.b.u) + ' · ' + money(x.preco);
+          g.font = '400 28px ' + FONT; g.fillStyle = muted; g.fillText(sub, W - P - 4, y + RH / 2 + 26);
+          pw = Math.max(pw, g.measureText(sub).width);
+        }
         g.textAlign = 'left'; g.fillStyle = ink; g.font = '500 40px ' + FONT;
         g.fillText(fit(x.nome, W - 2 * P - 100 - pw - 30), P + 96, y + RH / 2);
         y += RH;
@@ -959,19 +990,19 @@
       $('toStores').onclick = () => setTab('lojas');
       return;
     }
-    // Ordenar ao abrir: com preço (mais barato primeiro), depois sem preço
-    const stores = sortedStores().sort((a, b) => {
-      const pa = p.prices[a.id], pb = p.prices[b.id];
-      if (pa != null && pb != null) return pa - pb;
-      if (pa != null) return -1;
-      if (pb != null) return 1;
-      return 0;
-    });
+    // Ordenar ao abrir: com preço (mais barato primeiro; ao litro/kg, pelo preço por L/kg), depois sem preço
+    const um = unitMode(p);
+    const chave = s => {
+      if (p.prices[s.id] == null) return [2, 0];
+      if (um) { const pu = unitPrice(p, s, um); return pu != null ? [0, pu] : [1, p.prices[s.id]]; }
+      return [0, p.prices[s.id]];
+    };
+    const stores = sortedStores().sort((a, b) => { const ka = chave(a), kb = chave(b); return ka[0] - kb[0] || ka[1] - kb[1]; });
     $('main').innerHTML =
       '<div class="card" id="bestCard" style="margin-top:4px"></div>' +
       '<div class="section-title">Preço em cada loja</div>' +
       '<div class="card rows">' + stores.map(s =>
-        '<div class="row">' + logo(s, true) + '<div class="grow"><div class="name">' + esc(s.name) + '</div><div class="diff" id="d_' + s.id + '"></div>' + linkLine(p, s) + '</div>' +
+        '<div class="row">' + logo(s, true) + '<div class="grow"><div class="name">' + esc(s.name) + '</div><div class="unit" id="u_' + s.id + '"></div><div class="diff" id="d_' + s.id + '"></div>' + linkLine(p, s) + '</div>' +
         '<input class="in pin" data-store="' + s.id + '" inputmode="decimal" placeholder="— €" value="' + priceToInput(p.prices[s.id]) + '" aria-label="Preço em ' + esc(s.name) + '"></div>'
       ).join('') + '</div>' +
       '<p class="small muted" style="margin:10px 4px">Escreve o preço em cada loja. Para tirar um preço, apaga o valor.<br>' +
@@ -982,12 +1013,20 @@
     const refresh = () => {
       const b = cheapest(p);
       $('bestCard').innerHTML = b
-        ? '<div class="best">' + logo(b.store, true) + '<div class="grow"><div class="small muted">Mais barato</div><div class="name">' + esc(b.store.name) + '</div></div><div class="p">' + money(b.price) + '</div></div>'
+        ? '<div class="best">' + logo(b.store, true) + '<div class="grow"><div class="small muted">Mais barato</div><div class="name">' + esc(b.store.name) + '</div>' +
+          (b.pu != null ? '<div class="small muted">emb. ' + esc(fmtQ(b.q, b.u)) + ' · ' + money(b.price) + '</div>' : '') + '</div><div class="p">' + shown(b) + '</div></div>'
         : '<div class="best"><div class="grow muted">Ainda não há preços para este artigo.</div></div>';
       db.stores.forEach(s => {
-        const el = $('d_' + s.id); if (!el) return;
-        const v = p.prices[s.id];
+        const el = $('d_' + s.id), ul = $('u_' + s.id); if (!el) return;
+        const v = p.prices[s.id], e = p.emb[s.id];
+        const pu = b && b.pu != null ? unitPrice(p, s, b.u) : null;
+        ul.textContent = pu != null ? money(pu) + '/' + b.u + ' · emb. ' + fmtQ(e.q, e.u) : '';
         if (v == null || !b) { el.textContent = ''; el.className = 'diff'; }
+        else if (b.pu != null) {
+          if (pu == null) { el.textContent = 'Sem preço por ' + (b.u === 'L' ? 'litro' : 'kg'); el.className = 'diff'; }
+          else if (pu === b.pu) { el.textContent = 'Mais barato'; el.className = 'diff cheap'; }
+          else { el.textContent = '+' + money(pu - b.pu) + '/' + b.u; el.className = 'diff more'; }
+        }
         else if (v === b.price) { el.textContent = 'Mais barato'; el.className = 'diff cheap'; }
         else { el.textContent = '+' + money(v - b.price); el.className = 'diff more'; }
       });
@@ -1031,15 +1070,15 @@
     const done = () => { save(); closeSheet(); render(); };
     if (u) {
       $('lOpen').onclick = () => window.open(u, '_blank', 'noopener');
-      $('lDel').onclick = () => { delete p.links[s.id]; delete p.auto[s.id]; done(); toast('Link apagado'); };
+      $('lDel').onclick = () => { delete p.links[s.id]; delete p.auto[s.id]; delete p.emb[s.id]; done(); toast('Link apagado'); };
     }
     $('lf').onsubmit = e => {
       e.preventDefault();
       const raw = clean(inp.value);
-      if (!raw) { if (u) { delete p.links[s.id]; delete p.auto[s.id]; done(); toast('Link apagado'); } else closeSheet(); return; }
+      if (!raw) { if (u) { delete p.links[s.id]; delete p.auto[s.id]; delete p.emb[s.id]; done(); toast('Link apagado'); } else closeSheet(); return; }
       const v = urlFrom(raw);
       if (!v) { $('lErr').textContent = 'Isto não parece um link. Deve começar por https://'; return; }
-      if (v !== u) delete p.auto[s.id];
+      if (v !== u) { delete p.auto[s.id]; delete p.emb[s.id]; }
       p.links[s.id] = v; done(); toast('Link guardado');
     };
   }
@@ -1213,7 +1252,10 @@
     (d.resultados || []).forEach(x => {
       const p = product(x.p);
       if (!p || !store(x.l) || p.links[x.l] !== x.u) return; // artigo apagado ou link mudado entretanto
-      if (Number.isInteger(x.preco) && x.preco > 0) { p.prices[x.l] = x.preco; p.auto[x.l] = { at, ok: true }; ok++; }
+      if (Number.isInteger(x.preco) && x.preco > 0) {
+        p.prices[x.l] = x.preco; p.auto[x.l] = { at, ok: true }; ok++;
+        if ((x.uni === 'L' || x.uni === 'kg') && x.q > 0 && x.q < 1000) p.emb[x.l] = { u: x.uni, q: x.q };
+      }
       else { p.auto[x.l] = { at, ok: false, erro: String(x.erro || 'preço não encontrado').slice(0, 200) }; falha++; }
     });
     save();

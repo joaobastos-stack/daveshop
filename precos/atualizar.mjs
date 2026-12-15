@@ -103,6 +103,61 @@ function precoSales(html) {
   return m ? paraCentimos(ent(m[1])) : null;
 }
 
+// ---------- Preço por litro / kg ----------
+// Devolve { u: 'L' | 'kg', q: quantidade da embalagem em litros ou kg } quando a página o diz.
+// Artigos vendidos à unidade (rolos, latas…) não têm isto e ficam com o preço da embalagem.
+const UNI = { ml: ['L', 0.001], cl: ['L', 0.01], dl: ['L', 0.1], l: ['L', 1], lt: ['L', 1], lts: ['L', 1], litro: ['L', 1], litros: ['L', 1],
+              g: ['kg', 0.001], gr: ['kg', 0.001], grs: ['kg', 0.001], kg: ['kg', 1], kgs: ['kg', 1] };
+const num = s => Number(String(s).replace(',', '.'));
+export function lerEmbalagem(txt) {
+  const t = ent(String(txt || '')).toLowerCase().replace(/\s+/g, ' ');
+  let m = t.match(/(\d+)\s*(?:x|×)\s*(\d+(?:[.,]\d+)?)\s*(ml|cl|dl|lts?|litros?|l|grs?|g|kgs?)\b/);
+  if (m && UNI[m[3]]) { const [u, f] = UNI[m[3]]; return { u, q: Number(m[1]) * num(m[2]) * f }; }
+  m = t.match(/(\d+(?:[.,]\d+)?)\s*(ml|cl|dl|lts?|litros?|l|grs?|g|kgs?)\b/);
+  if (m && UNI[m[2]]) { const [u, f] = UNI[m[2]]; return { u, q: num(m[1]) * f }; }
+  return null;
+}
+// "0,9 €/L", "2.48 &euro;/Lt", "1,09 €/kg" → { pu: cêntimos por L/kg, u }
+export function lerPrecoUnidade(txt) {
+  const m = ent(String(txt || '')).replace(/&euro;/g, '€').match(/(\d+(?:[.,]\d+)?)\s*€\s*\/\s*(l|lt|lts|litro|kg|kgs)\b/i);
+  if (!m) return null;
+  const pu = paraCentimos(m[1]);
+  return valido(pu) ? { pu, u: /^k/i.test(m[2]) ? 'kg' : 'L' } : null;
+}
+function nomeJsonLd(html) {
+  for (const b of blocosJsonLd(html)) {
+    const ver = n => { if (!n || typeof n !== 'object') return null; if (Array.isArray(n)) { for (const x of n) { const r = ver(x); if (r) return r; } return null; }
+      if (eTipo(n, 'Product') && n.name) return String(n.name); return ver(n['@graph']); };
+    const r = ver(b); if (r) return r;
+  }
+  return null;
+}
+export function extrairUnidade(html, url, preco) {
+  let host = '';
+  try { host = new URL(url).hostname.toLowerCase(); } catch (e) {}
+  const deQ = (u, q) => (q > 0 && q < 1000 ? { u, q: Math.round(q * 10000) / 10000 } : null);
+  const dePu = r => (r && preco ? deQ(r.u, preco / r.pu) : null);
+  let m;
+  // Pingo Doce: <h1 class="product-unit-measure">1 L | 0,9 €/L</h1>
+  if ((m = html.match(/class\s*=\s*["'][^"']*product-unit-measure[^"']*["'][^>]*>([^<]+)</i))) {
+    const e = lerEmbalagem(m[1].split('|')[0]); if (e) return deQ(e.u, e.q);
+    const r = dePu(lerPrecoUnidade(m[1])); if (r) return r;
+  }
+  // Continente: <span class="ct-pdp--unit">emb. 1 lt</span>
+  if ((m = html.match(/class\s*=\s*["'][^"']*ct-pdp--unit[^"']*["'][^>]*>([^<]+)</i))) { const e = lerEmbalagem(m[1]); if (e) return deQ(e.u, e.q); }
+  // Tamanho no nome do artigo (Auchan e outras lojas): "… 8x151ml", "… 1 kg"
+  const nome = nomeJsonLd(html);
+  if (nome) { const e = lerEmbalagem(nome); if (e) return deQ(e.u, e.q); }
+  // Auchan: <span class="auc-measures--price-per-unit">2.48 €/Lt</span>
+  if ((m = html.match(/auc-measures--price-per-unit[^>]*>([^<]+)</i))) { const r = dePu(lerPrecoUnidade(m[1])); if (r) return r; }
+  // Intermarché: "prixKg":1.09 … "unitePrixVente":{"value":"€/Kg"}
+  if (host.endsWith('intermarche.pt')) {
+    const pk = html.match(/"prix"\s*:\s*\{[^{}]*?"prixKg"\s*:\s*([\d.]+)/), uv = html.match(/"unitePrixVente"\s*:\s*\{\s*"value"\s*:\s*"([^"]+)"/);
+    if (pk && uv && /\/\s*(kg|l)/i.test(uv[1])) return dePu({ pu: paraCentimos(Number(pk[1])), u: /kg/i.test(uv[1]) ? 'kg' : 'L' });
+  }
+  return null;
+}
+
 export function extrairPreco(html, url) {
   let host = '';
   try { host = new URL(url).hostname.toLowerCase(); } catch (e) {}
@@ -164,14 +219,19 @@ export async function processar(pedido, obter = obterPagina) {
       try {
         const html = await obter(it.u);
         const e = extrairPreco(html, it.u);
-        res = e ? { preco: e.preco, erro: null, fonte: e.fonte } : { preco: null, erro: 'preço não encontrado na página' };
+        if (e) {
+          const uni = extrairUnidade(html, it.u, e.preco);
+          res = { preco: e.preco, erro: null, fonte: e.fonte, uni };
+        } else res = { preco: null, erro: 'preço não encontrado na página' };
       } catch (err) {
         res = { preco: null, erro: err && err.name === 'TimeoutError' ? 'o site demorou demasiado a responder' : String(err && err.message || err) };
       }
       porLink.set(it.u, res);
-      console.log((res.preco != null ? '✓ ' + (res.preco / 100).toFixed(2) + ' €' : '✗ ' + res.erro) + '  ' + it.l + '  ' + it.u);
+      console.log((res.preco != null ? '✓ ' + (res.preco / 100).toFixed(2) + ' €' + (res.uni ? ' (' + res.uni.q + ' ' + res.uni.u + ')' : '') : '✗ ' + res.erro) + '  ' + it.l + '  ' + it.u);
     }
-    resultados.push({ p: it.p, l: it.l, u: it.u, preco: res.preco, erro: res.erro });
+    const r = { p: it.p, l: it.l, u: it.u, preco: res.preco, erro: res.erro };
+    if (res.uni) { r.uni = res.uni.u; r.q = res.uni.q; } // embalagem em litros ou kg (para o preço por L/kg)
+    resultados.push(r);
   }
   return { id: pedido.id, quando: new Date().toISOString(), resultados };
 }
