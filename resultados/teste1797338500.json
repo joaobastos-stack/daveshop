@@ -1,0 +1,42 @@
+{
+ "id": "teste1797338500",
+ "quando": "2026-12-15T12:41:57.367Z",
+ "resultados": [
+  {
+   "p": "t1",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/leite-e-bebidas-vegetais/leite/leite-sem-lactose%E2%80%8B/leite-uht-meio-gordo-sem-lactose-mimosa-574701.html",
+   "preco": 129,
+   "erro": null,
+   "uni": "L",
+   "q": 1
+  },
+  {
+   "p": "t2",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/leite-e-bebidas-vegetais/leite/leite-magro%E2%80%8B/leite-uht-magro-pingo-doce-48149.html",
+   "preco": 85,
+   "erro": null,
+   "uni": "L",
+   "q": 1
+  },
+  {
+   "p": "t3",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/leite-uht-meio-gordo-mimosa-2210946.html",
+   "preco": 100,
+   "erro": null,
+   "uni": "L",
+   "q": 1
+  },
+  {
+   "p": "t4",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/alimentacao/produtos-lacteos/iogurtes/magros-e-naturais/iogurte-liquido-magro-mimosa-morango-framboesa-pack-poupanca-8x151ml/3367615.html",
+   "preco": 299,
+   "erro": null,
+   "uni": "L",
+   "q": 1.208
+  }
+ ]
+}
