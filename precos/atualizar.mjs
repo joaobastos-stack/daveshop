@@ -164,6 +164,18 @@ export function extrairDoses(html, url, preco) {
   return null;
 }
 
+// ---------- Preço por unidade ----------
+// Sacos do lixo, rolos, latas…: quantas unidades traz a embalagem (só conta se forem 2 ou mais).
+const UNIDADES = /(\d{1,4})\s*(?:un\b\.?|unid\b\.?|unidades|sacos|rolos|latas|pacotes|garrafas|ovos)/i;
+export function extrairContagem(html) {
+  let m;
+  const ok = n => (n >= 2 && n <= 1000 ? n : null);
+  if ((m = html.match(/class\s*=\s*["'][^"']*product-unit-measure[^"']*["'][^>]*>\s*(\d{1,4})\s*un\b/i)) && ok(Number(m[1]))) return Number(m[1]);
+  if ((m = html.match(/class\s*=\s*["'][^"']*ct-pdp--unit[^"']*["'][^>]*>[^<\d]*(\d{1,4})\s*(?:un|unid)/i)) && ok(Number(m[1]))) return Number(m[1]);
+  for (const n of nomesDaPagina(html)) { const x = n.match(UNIDADES); if (x && ok(Number(x[1]))) return Number(x[1]); }
+  return null;
+}
+
 export function extrairUnidade(html, url, preco) {
   let host = '';
   try { host = new URL(url).hostname.toLowerCase(); } catch (e) {}
@@ -174,9 +186,10 @@ export function extrairUnidade(html, url, preco) {
   if ((m = html.match(/class\s*=\s*["'][^"']*product-unit-measure[^"']*["'][^>]*>([^<]+)</i))) {
     const e = lerEmbalagem(m[1].split('|')[0]); if (e) return deQ(e.u, e.q);
     const r = dePu(lerPrecoUnidade(m[1])); if (r) return r;
+    return null; // a loja diz como vende (ex.: "30 Un"): não adivinhar pelo nome ("Sacos 30L" não é ao litro)
   }
   // Continente: <span class="ct-pdp--unit">emb. 1 lt</span>
-  if ((m = html.match(/class\s*=\s*["'][^"']*ct-pdp--unit[^"']*["'][^>]*>([^<]+)</i))) { const e = lerEmbalagem(m[1]); if (e) return deQ(e.u, e.q); }
+  if ((m = html.match(/class\s*=\s*["'][^"']*ct-pdp--unit[^"']*["'][^>]*>([^<]+)</i))) { const e = lerEmbalagem(m[1]); return e ? deQ(e.u, e.q) : null; }
   // Tamanho no nome do artigo (Auchan e outras lojas): "… 8x151ml", "… 1 kg"
   const nome = nomeJsonLd(html);
   if (nome) { const e = lerEmbalagem(nome); if (e) return deQ(e.u, e.q); }
@@ -254,17 +267,19 @@ export async function processar(pedido, obter = obterPagina) {
         if (e) {
           const uni = extrairUnidade(html, it.u, e.preco);
           const doses = extrairDoses(html, it.u, e.preco);
-          res = { preco: e.preco, erro: null, fonte: e.fonte, uni, doses };
+          const unid = extrairContagem(html);
+          res = { preco: e.preco, erro: null, fonte: e.fonte, uni, doses, unid };
         } else res = { preco: null, erro: 'preço não encontrado na página' };
       } catch (err) {
         res = { preco: null, erro: err && err.name === 'TimeoutError' ? 'o site demorou demasiado a responder' : String(err && err.message || err) };
       }
       porLink.set(it.u, res);
-      console.log((res.preco != null ? '✓ ' + (res.preco / 100).toFixed(2) + ' €' + (res.uni ? ' (' + res.uni.q + ' ' + res.uni.u + ')' : '') + (res.doses ? ' (' + res.doses + ' doses)' : '') : '✗ ' + res.erro) + '  ' + it.l + '  ' + it.u);
+      console.log((res.preco != null ? '✓ ' + (res.preco / 100).toFixed(2) + ' €' + (res.uni ? ' (' + res.uni.q + ' ' + res.uni.u + ')' : '') + (res.doses ? ' (' + res.doses + ' doses)' : '') + (res.unid ? ' (' + res.unid + ' un)' : '') : '✗ ' + res.erro) + '  ' + it.l + '  ' + it.u);
     }
     const r = { p: it.p, l: it.l, u: it.u, preco: res.preco, erro: res.erro };
     if (res.uni) { r.uni = res.uni.u; r.q = res.uni.q; } // embalagem em litros ou kg (para o preço por L/kg)
     if (res.doses) r.d = res.doses;                       // número de doses (para o preço por dose)
+    if (res.unid) r.n = res.unid;                         // número de unidades (para o preço por unidade)
     resultados.push(r);
   }
   return { id: pedido.id, quando: new Date().toISOString(), resultados };
