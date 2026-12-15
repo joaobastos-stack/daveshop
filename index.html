@@ -185,6 +185,11 @@
   .lnk.bad { color: var(--danger); }
   .upd { margin-top: 10px; padding: 11px 14px; font-size: 15px; }
   .upd:disabled { opacity: .7; }
+  .acts2 { display: flex; gap: 8px; margin-top: 10px; }
+  .acts2 .btn { flex: 1 1 0; margin: 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .shot { max-height: 55vh; overflow: auto; border-radius: 12px; border: 1px solid var(--line); margin-bottom: 12px; }
+  .shot img { width: 100%; display: block; }
+  .share-txt { width: 100%; min-height: 160px; font: 12px/1.4 ui-monospace, monospace; }
   .help { margin: 6px 4px 14px; }
   .help ol { margin: 8px 0 0; padding-left: 20px; }
   .help li { margin: 4px 0; }
@@ -564,7 +569,7 @@
                 '<div class="sum"><div><div class="small muted">Total estimado</div>' +
                 '<div class="small muted">' + todo.length + (todo.length === 1 ? ' artigo' : ' artigos') + ' por comprar' +
                 (semPreco ? ' · ' + semPreco + ' sem preço' : '') + '</div></div><div class="tot">' + money(total) + '</div></div>' +
-                updButton();
+                '<div class="acts2">' + updButton() + '<button class="btn ghost upd" id="shareBtn">📤 Enviar lista</button></div>';
         if (view === 'manual') {
           html += '<div class="card rows reorder" id="todoList" style="margin-top:8px">' + todo.map(i => rowHtml(i, todo.length > 1)).join('') + '</div>';
         } else {
@@ -599,6 +604,7 @@
     });
     bindPriceChips($('items'));
     if ($('updBtn')) $('updBtn').onclick = () => atualizarPrecos(l);
+    if ($('shareBtn')) $('shareBtn').onclick = () => enviarListaImagem(l);
     if ($('todoList')) enableDrag($('todoList'), l);
   }
 
@@ -777,6 +783,7 @@
     topbar(brandBar);
     $('main').innerHTML =
       '<div class="section-title">Artigos e preços</div>' +
+      (db.products.length ? '<button class="btn ghost block upd" id="sendAll" style="margin:0 0 12px">📤 Enviar todos os artigos</button>' : '') +
       '<div class="addrow" style="margin-bottom:12px"><input class="in" id="pSearch" placeholder="Procurar ou criar artigo…" autocomplete="off" maxlength="60" enterkeyhint="search"></div>' +
       '<div id="pList"></div>';
     const input = $('pSearch');
@@ -802,7 +809,141 @@
     };
     input.addEventListener('input', draw);
     input.addEventListener('keydown', e => { if (e.key === 'Enter') { const c = $('pCreate'); if (c) c.click(); } });
+    if ($('sendAll')) $('sendAll').onclick = enviarArtigos;
     draw();
+  }
+
+  // ================= Enviar =================
+  // Todos os artigos, com os links de cada loja, em texto (para atualizar a folha de links)
+  function enviarArtigos() {
+    const ps = db.products.slice().sort(byName);
+    const stores = sortedStores();
+    const linhas = ['DaveShop — artigos (' + ps.length + ')', ''];
+    ps.forEach(p => {
+      linhas.push('• ' + p.name);
+      stores.forEach(s => { if (p.links[s.id]) linhas.push('   ' + s.name + ': ' + p.links[s.id]); });
+    });
+    const texto = linhas.join('\n');
+    openSheet('<h3>Enviar todos os artigos</h3>' +
+      '<p class="small muted" style="margin:-6px 0 12px">' + ps.length + (ps.length === 1 ? ' artigo' : ' artigos') + ', com os links guardados em cada loja.</p>' +
+      '<textarea class="in share-txt" id="shTxt" readonly></textarea>' +
+      '<div class="acts"><button class="btn ghost" id="shCopy">Copiar</button><button class="btn primary" id="shGo">Enviar</button></div>');
+    $('shTxt').value = texto;
+    const copiar = async () => {
+      try { await navigator.clipboard.writeText(texto); toast('Texto copiado'); }
+      catch (e) { $('shTxt').select(); document.execCommand && document.execCommand('copy'); toast('Texto copiado'); }
+    };
+    $('shCopy').onclick = copiar;
+    $('shGo').onclick = async () => {
+      if (navigator.share) {
+        try { await navigator.share({ title: 'DaveShop — artigos', text: texto }); closeSheet(); }
+        catch (e) { if (e && e.name !== 'AbortError') copiar(); }
+      } else copiar();
+    };
+  }
+
+  // Lista de compras em imagem: artigos por comprar, logótipo da loja mais barata, preço e total
+  const loadImg = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+  async function enviarListaImagem(l) {
+    const todo = l.items.filter(i => !i.done && product(i.productId));
+    if (!todo.length) { toast('Não há artigos por comprar'); return; }
+    const linhas = todo.map(i => { const p = product(i.productId), b = cheapest(p); return { nome: p.name, st: b ? b.store : null, preco: b ? b.price : null }; });
+    // Na vista «Por loja», a imagem fica agrupada por loja, como no ecrã
+    let blocos;
+    if (l.view === 'loja') {
+      const g = new Map();
+      linhas.forEach(x => { const k = x.st ? x.st.id : ''; if (!g.has(k)) g.set(k, []); g.get(k).push(x); });
+      const ordem = sortedStores().map(s => s.id).filter(id => g.has(id));
+      if (g.has('')) ordem.push('');
+      blocos = ordem.map(k => ({ st: k ? store(k) : null, semLoja: !k, itens: g.get(k) }));
+    } else blocos = [{ itens: linhas }];
+
+    const logos = new Map();
+    await Promise.all([...new Set(linhas.filter(x => x.st && x.st.logo).map(x => x.st.logo))].map(async src => logos.set(src, await loadImg(src))));
+
+    const W = 1080, P = 56, RH = 108, HH = 96;
+    const total = linhas.reduce((a, x) => a + (x.preco || 0), 0), semPreco = linhas.filter(x => x.preco == null).length;
+    const nHead = blocos.filter(b => b.st || b.semLoja).length;
+    const H = P + 150 + nHead * HH + linhas.length * RH + 12 + 40 + 150 + 70;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const FONT = '-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+    const ink = '#17201d', muted = '#6b7672', line = '#e3e8e6';
+    let brand = '#0f766e';
+    try { const v = getComputedStyle(document.documentElement).getPropertyValue('--brand').trim(); if (v && !matchMedia('(prefers-color-scheme: dark)').matches) brand = v; } catch (e) {}
+    const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+    const fit = (t, max) => { if (g.measureText(t).width <= max) return t; while (t.length > 1 && g.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
+    const drawLogo = (st, x, y, s) => {
+      const im = st && st.logo && logos.get(st.logo);
+      if (im) {
+        g.save(); rr(x, y, s, s, s * .26); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = line; g.lineWidth = 2; g.stroke(); g.clip();
+        const k = Math.min(s / im.width, s / im.height), w = im.width * k, h = im.height * k;
+        g.drawImage(im, x + (s - w) / 2, y + (s - h) / 2, w, h); g.restore();
+      } else if (st) {
+        g.beginPath(); g.arc(x + s / 2, y + s / 2, s / 2, 0, Math.PI * 2); g.fillStyle = st.color || brand; g.fill();
+        g.fillStyle = '#fff'; g.font = '700 ' + Math.round(s * .36) + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(initials(st.name), x + s / 2, y + s / 2 + 1); g.textAlign = 'left';
+      } else {
+        g.beginPath(); g.arc(x + s / 2, y + s / 2, s / 2 - 2, 0, Math.PI * 2); g.setLineDash([6, 6]); g.strokeStyle = '#b9c3bf'; g.lineWidth = 3; g.stroke(); g.setLineDash([]);
+      }
+    };
+
+    g.fillStyle = '#f4f6f5'; g.fillRect(0, 0, W, H);
+    g.textBaseline = 'middle';
+    g.fillStyle = ink; g.font = '800 58px ' + FONT; g.fillText(fit(l.name, W - 2 * P), P, P + 36);
+    const d = new Date();
+    g.fillStyle = muted; g.font = '400 34px ' + FONT;
+    g.fillText(pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + ' · ' + linhas.length + (linhas.length === 1 ? ' artigo' : ' artigos') + ' por comprar', P, P + 100);
+
+    let y = P + 150;
+    const cardH = nHead * HH + linhas.length * RH + 12;
+    rr(P - 16, y, W - 2 * P + 32, cardH, 28); g.fillStyle = '#fff'; g.fill();
+    g.save(); rr(P - 16, y, W - 2 * P + 32, cardH, 28); g.clip();
+    blocos.forEach(b => {
+      if (b.st || b.semLoja) {
+        g.fillStyle = '#eef2f1'; g.fillRect(P - 16, y, W - 2 * P + 32, HH);
+        if (b.st) drawLogo(b.st, P + 4, y + 22, 52);
+        g.fillStyle = ink; g.font = '700 36px ' + FONT;
+        g.fillText(b.st ? b.st.name : 'Sem preço', P + (b.st ? 76 : 4), y + HH / 2);
+        if (b.st) { g.textAlign = 'right'; g.fillStyle = muted; g.font = '600 34px ' + FONT; g.fillText(money(b.itens.reduce((a, x) => a + x.preco, 0)), W - P - 4, y + HH / 2); g.textAlign = 'left'; }
+        y += HH;
+      }
+      b.itens.forEach((x, i) => {
+        const ly = y + (RH - 64) / 2;
+        drawLogo(x.st, P + 4, ly, 64);
+        g.textAlign = 'right';
+        g.font = (x.preco != null ? '700 40px ' : 'italic 400 32px ') + FONT; g.fillStyle = x.preco != null ? ink : muted;
+        const pt = x.preco != null ? money(x.preco) : 'sem preço';
+        g.fillText(pt, W - P - 4, y + RH / 2);
+        const pw = g.measureText(pt).width;
+        g.textAlign = 'left'; g.fillStyle = ink; g.font = '500 40px ' + FONT;
+        g.fillText(fit(x.nome, W - 2 * P - 100 - pw - 30), P + 96, y + RH / 2);
+        y += RH;
+        if (i < b.itens.length - 1) { g.fillStyle = line; g.fillRect(P + 96, y - 1, W - 2 * P - 96, 2); }
+      });
+    });
+    g.restore();
+    y += 12 + 40;
+    g.fillStyle = ink; g.font = '600 38px ' + FONT; g.fillText('Total estimado', P, y + 40);
+    if (semPreco) { g.fillStyle = muted; g.font = '400 30px ' + FONT; g.fillText(semPreco + (semPreco === 1 ? ' artigo sem preço' : ' artigos sem preço'), P, y + 92); }
+    g.textAlign = 'right'; g.fillStyle = brand; g.font = '800 64px ' + FONT; g.fillText(money(total), W - P, y + 52);
+    g.fillStyle = '#9aa6a2'; g.font = '600 28px ' + FONT; g.fillText('DaveShop', W - P, H - 40); g.textAlign = 'left';
+
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    if (!blob) { toast('Não foi possível criar a imagem'); return; }
+    const nome = ('Lista ' + l.name).replace(/[^\p{L}\p{N} ._-]+/gu, '').trim().slice(0, 60) + '.png';
+    const file = new File([blob], nome, { type: 'image/png' });
+    const url = URL.createObjectURL(blob);
+    const podePartilhar = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+    // A imagem aparece primeiro; o envio é feito num segundo toque (o telemóvel só deixa partilhar logo a seguir a um toque)
+    openSheet('<h3>Enviar lista</h3><div class="shot"><img src="' + url + '" alt="Imagem da lista"></div>' +
+      '<div class="acts"><button class="btn ghost" id="shSave">Guardar imagem</button>' +
+      (podePartilhar ? '<button class="btn primary" id="shGo">Enviar</button>' : '<button class="btn ghost" data-close>Fechar</button>') + '</div>');
+    $('shSave').onclick = () => { const a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); };
+    if (podePartilhar) $('shGo').onclick = async () => {
+      try { await navigator.share({ files: [file], title: l.name }); closeSheet(); }
+      catch (e) { if (e && e.name !== 'AbortError') toast('Não foi possível enviar. Usa «Guardar imagem».'); }
+    };
   }
 
   // ================= Página: Comparador de preços =================
@@ -991,7 +1132,7 @@
   function updButton() {
     const pd = getPend();
     return '<button class="btn ghost block upd" id="updBtn"' + (pd ? ' disabled' : '') + '>' +
-      (pd ? '⏳ A atualizar preços… (1 a 2 minutos)' : '🔄 Atualizar preços') + '</button>';
+      (pd ? '⏳ A atualizar…' : '🔄 Atualizar preços') + '</button>';
   }
 
   function gh(method, path, body, raw) {
