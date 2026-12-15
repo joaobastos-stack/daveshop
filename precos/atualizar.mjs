@@ -134,7 +134,7 @@ function nomeJsonLd(html) {
 }
 // ---------- Preço por dose ----------
 // Detergentes, pastilhas, cápsulas: número de doses, lido no nome do artigo ou nas medidas da página.
-const DOSE = /(\d{1,4})\s*(?:doses?|lavagens?|lav\b\.?|pastilhas?|c[aá]psulas?|caps\b\.?|pods?|saquetas?|tabs?)\b/i;
+const DOSE = /(\d{1,4})\s*(?:doses?|dos\b\.?|lavagens?|lav\b\.?|pastilhas?|c[aá]psulas?|caps\b\.?|pods?|saquetas?|tabs?)\b/i;
 export function lerDoses(txt) {
   const m = ent(String(txt || '')).match(DOSE);
   const d = m ? Number(m[1]) : 0;
@@ -152,7 +152,9 @@ export function extrairDoses(html, url, preco) {
   let m;
   // Continente: <span class="ct-pdp--unit">emb. 40 doses</span>
   if ((m = html.match(/class\s*=\s*["'][^"']*ct-pdp--unit[^"']*["'][^>]*>([^<]+)</i))) { const d = lerDoses(m[1]); if (d) return d; }
-  // Pingo Doce: <h1 class="product-unit-measure">104 Un | 0,16 €/Un</h1>, quando o artigo é de pastilhas/cápsulas/doses
+  // Pingo Doce: <h1 class="product-unit-measure">44 Dos | 0,07 €/Dos</h1>
+  if ((m = html.match(/class\s*=\s*["'][^"']*product-unit-measure[^"']*["'][^>]*>([^<|]+)/i))) { const d = lerDoses(m[1]); if (d) return d; }
+  // Pingo Doce: "104 Un | 0,16 €/Un", quando o artigo é de pastilhas/cápsulas/doses
   const nomes = nomesDaPagina(html);
   for (const n of nomes) { const d = lerDoses(n); if (d) return d; }
   if ((m = html.match(/class\s*=\s*["'][^"']*product-unit-measure[^"']*["'][^>]*>\s*(\d{1,4})\s*un\b/i)) &&
