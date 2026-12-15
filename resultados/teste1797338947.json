@@ -1,0 +1,30 @@
+{
+ "id": "teste1797338947",
+ "quando": "2026-12-15T12:49:29.517Z",
+ "resultados": [
+  {
+   "p": "t1",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/limpeza/loica/detergentes-maquina/pastilhas-para-maquina-da-loica-power-regular-finish-1000189.html",
+   "preco": 1699,
+   "erro": null,
+   "d": 104
+  },
+  {
+   "p": "t2",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/limpeza/casa/lava-tudo/lava-tudo-amoniacal-ultra-921223.html",
+   "preco": 169,
+   "erro": null,
+   "uni": "L",
+   "q": 5
+  },
+  {
+   "p": "t3",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/casa-e-eletrodomesticos/guardanapos-e-rolos-de-cozinha/rolos-de-cozinha/rolo-de-cozinha-2-folhas-mega-1%3D10-rolos-pingo-doce-723192.html",
+   "preco": 329,
+   "erro": null
+  }
+ ]
+}
