@@ -1,0 +1,22 @@
+{
+ "id": "teste1797340031",
+ "quando": "2026-12-15T13:07:30.673Z",
+ "resultados": [
+  {
+   "p": "t3",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/limpeza/roupa/detergentes/detergente-maquina-da-roupa-liquido-talco-ultra-1004041.html",
+   "preco": 299,
+   "erro": null,
+   "d": 44
+  },
+  {
+   "p": "t4",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/limpeza/roupa/amaciadores-e-perfumadores/amaciador-roupa-essencia-azul-comfort-1001113.html",
+   "preco": 449,
+   "erro": null,
+   "d": 105
+  }
+ ]
+}
