@@ -273,7 +273,13 @@ export async function processar(pedido, obter = obterPagina) {
       if (desde < 1500) await espera(1500 - desde); // não sobrecarregar o site da loja
       ultimoPorSite.set(host, Date.now());
       try {
-        const html = await obter(it.u);
+        let html;
+        try { html = await obter(it.u); }
+        catch (e1) { // sites com proteção contra robôs às vezes recusam o primeiro pedido: tentar mais uma vez
+          if (!/bloqueou/.test(String(e1 && e1.message))) throw e1;
+          await espera(4000 + Math.random() * 3000);
+          html = await obter(it.u);
+        }
         const e = extrairPreco(html, it.u);
         if (e) {
           const uni = extrairUnidade(html, it.u, e.preco);

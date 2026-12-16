@@ -556,6 +556,7 @@
     else if (route.page === 'settings') renderSettings();
     else if (route.page === 'theme') renderTheme();
     else if (route.page === 'github') renderGithub();
+    else if (route.page === 'registo') renderRegisto();
     else setTab('listas');
   }
 
@@ -1185,9 +1186,12 @@
       '<div class="section-title">Preços automáticos</div>' +
       '<div class="card rows"><button class="row tap" id="goGithub">' +
         '<div class="grow"><div class="name">Chave do GitHub</div><div class="small muted">' +
-        (getToken() ? 'Guardada neste telemóvel' : 'Ainda não foi introduzida') + '</div></div><span class="chev">›</span></button></div>';
+        (getToken() ? 'Guardada neste telemóvel' : 'Ainda não foi introduzida') + '</div></div><span class="chev">›</span></button>' +
+      '<button class="row tap" id="goReg"><div class="grow"><div class="name">Registo das atualizações</div><div class="small muted">O que aconteceu nas últimas atualizações de preços</div></div><span class="chev">›</span></button></div>' +
+      '<p class="small muted" style="margin:14px 4px">Versão da app: ' + VERSAO + '</p>';
     $('goTheme').onclick = () => go({ page: 'theme' });
     $('goGithub').onclick = () => go({ page: 'github' });
+    $('goReg').onclick = () => go({ page: 'registo' });
   }
 
   // ================= Preços automáticos (GitHub) =================
@@ -1200,6 +1204,23 @@
   const PEND_KEY = 'daveshop.pendente';
   const getToken = () => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } };
   const setToken = v => { try { if (v) localStorage.setItem(TOKEN_KEY, v); else localStorage.removeItem(TOKEN_KEY); } catch (e) {} };
+  const VERSAO = '18';
+  // Registo das últimas atualizações de preços (para perceber o que se passa quando algo falha)
+  const REG_KEY = 'daveshop.registo', PED_KEY = 'daveshop.pedidos';
+  function registo(m) {
+    try {
+      const r = JSON.parse(localStorage.getItem(REG_KEY) || '[]');
+      r.push({ t: Date.now(), m: String(m).slice(0, 300) });
+      localStorage.setItem(REG_KEY, JSON.stringify(r.slice(-30)));
+    } catch (e) {}
+  }
+  const getPedidos = () => { try { return JSON.parse(localStorage.getItem(PED_KEY) || '[]'); } catch (e) { return []; } };
+  const setPedidos = v => { try { localStorage.setItem(PED_KEY, JSON.stringify(v.slice(-8))); } catch (e) {} };
+  function marcarPedido(id, estado) {
+    const ps = getPedidos(); const x = ps.find(p => p.id === id);
+    if (x) x.estado = estado; else ps.push({ id, at: Date.now(), estado });
+    setPedidos(ps);
+  }
   const getPend = () => { try { return JSON.parse(localStorage.getItem(PEND_KEY)) || null; } catch (e) { return null; } };
   function setPend(v) {
     try { if (v) localStorage.setItem(PEND_KEY, JSON.stringify(v)); else localStorage.removeItem(PEND_KEY); } catch (e) {}
@@ -1248,8 +1269,10 @@
     setPend({ id, at: Date.now(), n: itens.length });
     let r;
     try { r = await gh('POST', '/actions/workflows/' + GH_WF + '/dispatches', { ref: GH_BRANCH, inputs: { pedido } }); }
-    catch (e) { setPend(null); toast('Sem ligação à internet'); return; }
-    if (r.status !== 204) { setPend(null); toast(ghErro(r.status)); return; }
+    catch (e) { setPend(null); registo('Pedido ' + id + ': sem ligação ao GitHub (' + e + ')'); toast('Sem ligação à internet'); return; }
+    if (r.status !== 204) { setPend(null); registo('Pedido ' + id + ': o GitHub recusou (' + r.status + ')'); toast(ghErro(r.status)); return; }
+    registo('Pedido ' + id + ' enviado: ' + itens.length + ' links de ' + seen.size + ' artigos');
+    marcarPedido(id, 'enviado');
     toast('A ir buscar ' + itens.length + (itens.length === 1 ? ' preço' : ' preços') + '…');
     esperarResultado();
   }
@@ -1259,7 +1282,7 @@
     clearTimeout(pollT);
     const pd = getPend();
     if (!pd) return;
-    if (Date.now() - pd.at > 10 * 60000) { setPend(null); toast('A atualização demorou demasiado. Tenta outra vez.'); return; }
+    if (Date.now() - pd.at > 10 * 60000) { setPend(null); registo('Pedido ' + pd.id + ': sem resultado ao fim de 10 minutos'); toast('A atualização demorou demasiado. Tenta outra vez.'); return; }
     pollT = setTimeout(async () => {
       let r;
       // O resultado está num repositório público: lê-se sem a chave (a chave pode não ter a permissão «Contents»).
@@ -1272,12 +1295,14 @@
       catch (e) { esperarResultado(); return; }
       if (r.status === 200) {
         let d = null;
-        try { d = await r.json(); } catch (e) {}
+        try { d = await r.json(); } catch (e) { registo('Resultado ' + pd.id + ': não foi possível ler (' + e + ')'); }
         if (d && d.id === pd.id) { aplicarResultado(d); return; }
-      } else if (r.status === 401) { setPend(null); toast(ghErro(r.status)); return; }
+        if (d) registo('Resultado ' + pd.id + ': resposta inesperada (' + Object.keys(d).slice(0, 4).join(',') + ')');
+      } else if (r.status === 401) { setPend(null); registo('Resultado ' + pd.id + ': chave recusada (401)'); toast(ghErro(r.status)); return; }
+      else if (r.status !== 404) registo('Resultado ' + pd.id + ': o GitHub respondeu ' + r.status);
       // Ainda não está pronto: ver se o script falhou
       if (Date.now() - pd.at > 60000 && await scriptFalhou(pd.id)) {
-        setPend(null); toast('O script de preços falhou no GitHub. Tenta outra vez.'); return;
+        setPend(null); registo('Pedido ' + pd.id + ': o script falhou no GitHub'); toast('O script de preços falhou no GitHub. Tenta outra vez.'); return;
       }
       esperarResultado();
     }, 6000);
@@ -1291,12 +1316,14 @@
       return !!(run && run.status === 'completed' && run.conclusion !== 'success');
     } catch (e) { return false; }
   }
-  function aplicarResultado(d) {
+  function aplicarResultado(d, silencioso) {
     const at = Date.parse(d.quando) || Date.now();
-    let ok = 0, falha = 0;
+    let ok = 0, falha = 0, ign = 0;
     (d.resultados || []).forEach(x => {
       const p = product(x.p);
-      if (!p || !store(x.l) || p.links[x.l] !== x.u) return; // artigo apagado ou link mudado entretanto
+      if (!p || !store(x.l) || p.links[x.l] !== x.u) { // artigo apagado ou link mudado entretanto
+        ign++; registo('Ignorado: ' + (p ? p.name : 'artigo ' + x.p + ' não existe') + ' / ' + x.l + (p && p.links[x.l] !== x.u ? ' (link diferente)' : '')); return;
+      }
       if (Number.isInteger(x.preco) && x.preco > 0) {
         p.prices[x.l] = x.preco; p.auto[x.l] = { at, ok: true }; ok++;
         const e = {};
@@ -1308,13 +1335,30 @@
       else { p.auto[x.l] = { at, ok: false, erro: String(x.erro || 'preço não encontrado').slice(0, 200) }; falha++; }
     });
     save();
+    marcarPedido(d.id, 'aplicado');
+    registo('Resultado ' + d.id + ' aplicado: ' + ok + ' preços, ' + falha + ' falhas, ' + ign + ' ignorados');
+    if (silencioso) { render(); if (ok) toast('✓ ' + ok + ' preços de uma atualização anterior'); return; }
     setPend(null);
     if (route.page !== 'list') render();
     else { const l = list(route.id); if (l) drawItems(l); }
     const msg = [];
     if (ok) msg.push('✓ ' + ok + (ok === 1 ? ' preço atualizado' : ' preços atualizados'));
     if (falha) msg.push(falha + (falha === 1 ? ' falhou' : ' falharam'));
+    if (ign) msg.push(ign + (ign === 1 ? ' ignorado' : ' ignorados'));
     toast(msg.join(' · ') || 'Nenhum preço recebido');
+  }
+
+  function renderRegisto() {
+    topbar(backBtn + '<h1>Registo</h1>');
+    let r = [];
+    try { r = JSON.parse(localStorage.getItem(REG_KEY) || '[]'); } catch (e) {}
+    const linhas = r.slice().reverse().map(x => { const d = new Date(x.t); return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '  ' + x.m; });
+    const texto = 'DaveShop versão ' + VERSAO + '\n' + (linhas.join('\n') || '(vazio)');
+    $('main').innerHTML = '<p class="small muted" style="margin:0 4px 10px">Versão ' + VERSAO + '. As entradas mais recentes aparecem primeiro.</p>' +
+      '<textarea class="in share-txt" id="regTxt" readonly style="min-height:50vh"></textarea>' +
+      '<button class="btn primary block" id="regCopy" style="margin-top:10px">Copiar registo</button>';
+    $('regTxt').value = texto;
+    $('regCopy').onclick = async () => { try { await navigator.clipboard.writeText(texto); toast('Registo copiado'); } catch (e) { $('regTxt').select(); toast('Seleciona e copia o texto'); } };
   }
 
   function renderGithub() {
@@ -1417,6 +1461,20 @@
   importLinks();
   render();
   if (getPend()) esperarResultado(); // continua uma atualização que ficou a meio (app fechada entretanto)
+  // Resultados que chegaram ao GitHub mas não foram aplicados (ex.: a app foi fechada ou deu erro): aplicar agora
+  (async () => {
+    const pd = getPend();
+    for (const x of getPedidos()) {
+      if (x.estado === 'aplicado' || (pd && pd.id === x.id) || Date.now() - x.at > 2 * 86400000) continue;
+      try {
+        const r = await gh('GET', '/contents/resultados/' + x.id + '.json?ref=precos', null, true, true);
+        if (r.status === 200) { const d = await r.json(); if (d && d.id === x.id) aplicarResultado(d, true); }
+        else if (r.status === 404 && Date.now() - x.at > 15 * 60000) marcarPedido(x.id, 'sem resultado');
+      } catch (e) {}
+    }
+  })();
+  // Se a app estiver aberta noutra janela, usar sempre os dados mais recentes
+  window.addEventListener('storage', e => { if (e.key === KEY) { db = load(); render(); } });
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
