@@ -389,16 +389,20 @@
     const q = unitQty(p.emb[s.id], u), v = p.prices[s.id];
     return q && v != null ? v / q : null;
   }
+  // Em caso de empate ganha o Pingo Doce, depois o Auchan, depois as outras pela ordem das lojas
+  const PRIORIDADE = ['pingo-doce', 'auchan'];
+  const prio = s => { const i = PRIORIDADE.indexOf(s.id); return i < 0 ? PRIORIDADE.length : i; };
+  const melhor = (v, s, best, bv) => !best || v < bv - 1e-6 || (Math.abs(v - bv) <= 1e-6 && prio(s) < prio(best.store));
   function cheapest(p) {
     const u = unitMode(p);
     let best = null;
-    db.stores.forEach(s => {
+    sortedStores().forEach(s => {
       const v = p.prices[s.id];
       if (v == null) return;
       if (u) {
         const pu = unitPrice(p, s, u);
-        if (pu != null && (!best || pu < best.pu)) best = { store: s, price: v, pu, u, q: unitQty(p.emb[s.id], u) };
-      } else if (!best || v < best.price) best = { store: s, price: v };
+        if (pu != null && melhor(pu, s, best, best && best.pu)) best = { store: s, price: v, pu, u, q: unitQty(p.emb[s.id], u) };
+      } else if (melhor(v, s, best, best && best.price)) best = { store: s, price: v };
     });
     return best;
   }
@@ -1056,10 +1060,12 @@
         if (v == null || !b) { el.textContent = ''; el.className = 'diff'; }
         else if (b.pu != null) {
           if (pu == null) { el.textContent = 'Sem preço por ' + ({ L: 'litro', kg: 'kg', dose: 'dose', un: 'unidade' })[b.u]; el.className = 'diff'; }
-          else if (pu === b.pu) { el.textContent = 'Mais barato'; el.className = 'diff cheap'; }
+          else if (s.id === b.store.id) { el.textContent = 'Mais barato'; el.className = 'diff cheap'; }
+          else if (Math.abs(pu - b.pu) <= 1e-6) { el.textContent = 'Mesmo preço'; el.className = 'diff'; }
           else { el.textContent = '+' + perU(pu - b.pu, b.u); el.className = 'diff more'; }
         }
-        else if (v === b.price) { el.textContent = 'Mais barato'; el.className = 'diff cheap'; }
+        else if (s.id === b.store.id) { el.textContent = 'Mais barato'; el.className = 'diff cheap'; }
+        else if (v === b.price) { el.textContent = 'Mesmo preço'; el.className = 'diff'; }
         else { el.textContent = '+' + money(v - b.price); el.className = 'diff more'; }
       });
     };
@@ -1206,8 +1212,9 @@
       (pd ? '⏳ A atualizar…' : '🔄 Atualizar preços') + '</button>';
   }
 
-  function gh(method, path, body, raw) {
-    const headers = { 'Authorization': 'Bearer ' + getToken(), 'Accept': raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' };
+  function gh(method, path, body, raw, semChave) {
+    const headers = { 'Accept': raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' };
+    if (!semChave) headers['Authorization'] = 'Bearer ' + getToken();
     if (body) headers['Content-Type'] = 'application/json';
     return fetch('https://api.github.com/repos/' + GH_REPO + path, { method, headers, cache: 'no-store', body: body ? JSON.stringify(body) : undefined });
   }
@@ -1255,13 +1262,19 @@
     if (Date.now() - pd.at > 10 * 60000) { setPend(null); toast('A atualização demorou demasiado. Tenta outra vez.'); return; }
     pollT = setTimeout(async () => {
       let r;
-      try { r = await gh('GET', '/contents/resultados/' + pd.id + '.json?ref=precos', null, true); }
+      // O resultado está num repositório público: lê-se sem a chave (a chave pode não ter a permissão «Contents»).
+      // Só se o GitHub recusar o pedido sem chave (limite de pedidos) é que se tenta com a chave.
+      const caminho = '/contents/resultados/' + pd.id + '.json?ref=precos';
+      try {
+        r = await gh('GET', caminho, null, true, true);
+        if (r.status === 403 || r.status === 429) r = await gh('GET', caminho, null, true);
+      }
       catch (e) { esperarResultado(); return; }
       if (r.status === 200) {
         let d = null;
         try { d = await r.json(); } catch (e) {}
         if (d && d.id === pd.id) { aplicarResultado(d); return; }
-      } else if (r.status === 401 || r.status === 403) { setPend(null); toast(ghErro(r.status)); return; }
+      } else if (r.status === 401) { setPend(null); toast(ghErro(r.status)); return; }
       // Ainda não está pronto: ver se o script falhou
       if (Date.now() - pd.at > 60000 && await scriptFalhou(pd.id)) {
         setPend(null); toast('O script de preços falhou no GitHub. Tenta outra vez.'); return;
@@ -1312,7 +1325,7 @@
       'Fica guardada só neste telemóvel.' +
       '<ol><li>No GitHub, abre <b>Settings › Developer settings › Personal access tokens › Fine-grained tokens</b> e carrega em <b>Generate new token</b>.</li>' +
       '<li>Em <b>Repository access</b> escolhe <b>Only select repositories</b> e o repositório <b>daveshop</b>.</li>' +
-      '<li>Em <b>Permissions</b>, dá <b>Actions: Read and write</b> e <b>Contents: Read-only</b>.</li>' +
+      '<li>Em <b>Permissions</b>, dá <b>Actions: Read and write</b>.</li>' +
       '<li>Copia a chave (começa por github_pat_) e cola-a aqui.</li></ol></div>' +
       '<form id="tkF" autocomplete="off"><input class="in" id="tkIn" type="password" autocomplete="off" spellcheck="false" placeholder="' +
       (tem ? 'Chave guardada · cola outra para a trocar' : 'github_pat_…') + '">' +
