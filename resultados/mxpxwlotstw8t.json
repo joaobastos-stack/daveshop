@@ -1,0 +1,74 @@
+{
+ "id": "mxpxwlotstw8t",
+ "quando": "2026-12-16T09:40:56.440Z",
+ "resultados": [
+  {
+   "p": "mxohc9yk31ms0",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/mercearia/arroz-massa-e-leguminosas/arroz/arroz-carolino-pingo-doce-918813.html",
+   "preco": 79,
+   "erro": null,
+   "uni": "kg",
+   "q": 1
+  },
+  {
+   "p": "mxohc9yk31ms0",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/alimentacao/mercearia/arroz-e-massa/arroz/arroz-carolino-auchan-extra-longo-1kg/56832.html",
+   "preco": 105,
+   "erro": null,
+   "uni": "kg",
+   "q": 1
+  },
+  {
+   "p": "mxohc9yk31ms0",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/arroz-carolino-continente-8966552.html",
+   "preco": null,
+   "erro": "o site bloqueou o pedido (403)"
+  },
+  {
+   "p": "mxohg9x0l360e",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/mercearia/arroz-massa-e-leguminosas/massa-esparguete-pingo-doce-1010174.html?",
+   "preco": 69,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.5
+  },
+  {
+   "p": "mxohhzwy2h6ls",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/mercearia/arroz-massa-e-leguminosas/massa/massa-espirais-pingo-doce-657178.html?showReviews=true",
+   "preco": 79,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.5
+  },
+  {
+   "p": "mxohn797z31hj",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/aguas-sumos-e-refrigerantes/sumos-e-refrigerantes/refrigerantes-com-gas/refrigerante-fanta-laranja-fanta-1007345.html",
+   "preco": 149,
+   "erro": null,
+   "uni": "L",
+   "q": 1.5
+  },
+  {
+   "p": "mxohn797z31hj",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/bebidas-e-garrafeira/refrigerantes/refrigerantes-com-gas/refrigerante-com-gas-fanta-laranja-1.5l-%28sdr%29/4013455.html",
+   "preco": 99,
+   "erro": null,
+   "uni": "L",
+   "q": 1.5
+  },
+  {
+   "p": "mxohn797z31hj",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/refrigerante-com-gas-laranja-fanta-8771761.html",
+   "preco": null,
+   "erro": "o site bloqueou o pedido (403)"
+  }
+ ]
+}
