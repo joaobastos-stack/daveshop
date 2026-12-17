@@ -1,0 +1,847 @@
+{
+ "id": "teste1797509591",
+ "quando": "2026-12-17T12:14:13.920Z",
+ "resultados": [
+  {
+   "p": "t0",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/leite-e-bebidas-vegetais/leite/leite-sem-lactose%E2%80%8B/leite-uht-meio-gordo-sem-lactose-mimosa-574701.html",
+   "preco": 129,
+   "erro": null,
+   "uni": "L",
+   "q": 1
+  },
+  {
+   "p": "t0",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/alimentacao/produtos-lacteos/sem-lactose/leite-sem-lactose/leite-mimosa-uht-especial-0-lactose-meio-gordo-1l/2125876.html",
+   "preco": 114,
+   "erro": null,
+   "uni": "L",
+   "q": 1
+  },
+  {
+   "p": "t0",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/leite-uht-meio-gordo-sem-lactose-mimosa-4064882.html",
+   "preco": 114,
+   "erro": null,
+   "uni": "L",
+   "q": 1
+  },
+  {
+   "p": "t1",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/leite-e-bebidas-vegetais/leite/leite-magro%E2%80%8B/leite-uht-magro-pingo-doce-48149.html",
+   "preco": 85,
+   "erro": null,
+   "uni": "L",
+   "q": 1
+  },
+  {
+   "p": "t1",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/campanhas/super-poupanca/super-poupanca-1/leite-uht-magro-auchan-1l/3998306.html",
+   "preco": 85,
+   "erro": null,
+   "uni": "L",
+   "q": 1
+  },
+  {
+   "p": "t1",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/leite-uht-magro-continente-8504297.html",
+   "preco": 510,
+   "erro": null,
+   "uni": "L",
+   "q": 6
+  },
+  {
+   "p": "t2",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/limpeza/wc/papel-higienico/papel-higienico-2-folhas-32-rolos-pingo-doce-948752.html",
+   "preco": 599,
+   "erro": null,
+   "n": 32
+  },
+  {
+   "p": "t2",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/beleza-e-higiene/papel-higienico-e-lencos-papel/papel-higienico/papel-higienico-auchan-suave-e-resistente-folha-dupla-super-compacto-8-rolos-%3D-24-rolos/3329748.html",
+   "preco": 469,
+   "erro": null,
+   "n": 24
+  },
+  {
+   "p": "t2",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/papel-higienico-2-folhas-pack-familiar-continente-8967348.html",
+   "preco": 959,
+   "erro": null,
+   "n": 48
+  },
+  {
+   "p": "t3",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/casa-e-eletrodomesticos/guardanapos-e-rolos-de-cozinha/rolos-de-cozinha/rolo-de-cozinha-2-folhas-mega-1%3D10-rolos-pingo-doce-723192.html",
+   "preco": 329,
+   "erro": null,
+   "n": 10
+  },
+  {
+   "p": "t3",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/limpeza-e-cuidados-do-lar/limpeza-cozinha/rolos-de-cozinha-e-guardanapos/rolo-cozinha-auchan-resistente-e-absorvente-2-folhas-mega-compacto-1-rolo-%3D-15-rolos/2308502.html",
+   "preco": 369,
+   "erro": null,
+   "n": 15
+  },
+  {
+   "p": "t3",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/rolo-de-cozinha-pack-familiar-continente-8586240.html",
+   "preco": 219,
+   "erro": null,
+   "n": 8
+  },
+  {
+   "p": "t4",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/limpeza/casa/lava-tudo/lava-tudo-perfume-lavanda-ultra-906968.html",
+   "preco": 99,
+   "erro": null,
+   "uni": "L",
+   "q": 2
+  },
+  {
+   "p": "t4",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/limpeza-e-cuidados-do-lar/limpeza-casa/limpeza-e-tratamento-chao/lava-tudo-auchan-frescura-1.5l/3125830.html",
+   "preco": 129,
+   "erro": null,
+   "uni": "L",
+   "q": 1.5
+  },
+  {
+   "p": "t4",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/lava-tudo-perfumado-lavanda-continente-8853043.html",
+   "preco": 109,
+   "erro": null,
+   "uni": "L",
+   "q": 2
+  },
+  {
+   "p": "t5",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/limpeza/casa/lava-tudo/lava-tudo-amoniacal-ultra-921223.html",
+   "preco": 169,
+   "erro": null,
+   "uni": "L",
+   "q": 5
+  },
+  {
+   "p": "t5",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/limpeza-e-cuidados-do-lar/limpeza-casa/limpeza-e-tratamento-chao/lava-tudo-auchan-amoniacal-5l/3263365.html",
+   "preco": 169,
+   "erro": null,
+   "uni": "L",
+   "q": 5
+  },
+  {
+   "p": "t5",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/lava-tudo-amoniacal-pack-poupanca-continente-7218080.html",
+   "preco": 169,
+   "erro": null,
+   "uni": "L",
+   "q": 5
+  },
+  {
+   "p": "t6",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/limpeza/loica/detergentes-maquina/pastilhas-para-maquina-da-loica-power-regular-finish-1000189.html",
+   "preco": 1699,
+   "erro": null,
+   "d": 104,
+   "n": 104
+  },
+  {
+   "p": "t6",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/limpeza-e-cuidados-do-lar/limpeza-cozinha/detergente-maquina-loica/detergente-loica-maquina-finish-quantum-regular-105-pastilhas/3847135.html",
+   "preco": 1699,
+   "erro": null,
+   "d": 105
+  },
+  {
+   "p": "t6",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/detergente-maquina-loica-pastilhas-quantum-finish-8208375.html",
+   "preco": 1828,
+   "erro": null,
+   "d": 105
+  },
+  {
+   "p": "t7",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/limpeza/roupa/detergentes/detergente-maquina-da-roupa-liquido-talco-ultra-1004041.html",
+   "preco": 299,
+   "erro": null,
+   "d": 44
+  },
+  {
+   "p": "t7",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/limpeza-e-cuidados-do-lar/limpeza-e-tratamento-de-roupa/detergente-maquina-roupa/detergente-liquido/detergente-roupa-maquina-liquido-auchan-caraibas-37-doses/3599527.html",
+   "preco": 399,
+   "erro": null,
+   "d": 37
+  },
+  {
+   "p": "t7",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/detergente-maquina-roupa-liquido-colonia-continente-8037087.html",
+   "preco": 340,
+   "erro": null,
+   "d": 46
+  },
+  {
+   "p": "t8",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/limpeza/roupa/amaciadores-e-perfumadores/amaciador-roupa-essencia-azul-comfort-1001113.html",
+   "preco": 449,
+   "erro": null,
+   "d": 105
+  },
+  {
+   "p": "t8",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/limpeza-e-cuidados-do-lar/limpeza-e-tratamento-de-roupa/amaciadores-e-intensificadores-perfume/amaciador-concentrado-roupa/amaciador-comfort-essencia-azul-105d/3959653.html",
+   "preco": 449,
+   "erro": null,
+   "d": 105
+  },
+  {
+   "p": "t8",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/amaciador-roupa-concentrado-essencias-azul-comfort-8664851.html",
+   "preco": 449,
+   "erro": null,
+   "d": 105
+  },
+  {
+   "p": "t9",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/limpeza/roupa/amaciadores-e-perfumadores/amaciador-roupa-lirios-e-morangos-comfort-989081.html",
+   "preco": 249,
+   "erro": null,
+   "d": 40
+  },
+  {
+   "p": "t10",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/mercearia/arroz-massa-e-leguminosas/arroz/arroz-carolino-pingo-doce-918813.html",
+   "preco": 79,
+   "erro": null,
+   "uni": "kg",
+   "q": 1
+  },
+  {
+   "p": "t10",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/alimentacao/mercearia/arroz-e-massa/arroz/arroz-carolino-auchan-extra-longo-1kg/56832.html",
+   "preco": 105,
+   "erro": null,
+   "uni": "kg",
+   "q": 1
+  },
+  {
+   "p": "t10",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/arroz-carolino-continente-8966552.html",
+   "preco": 105,
+   "erro": null,
+   "uni": "kg",
+   "q": 1
+  },
+  {
+   "p": "t11",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/mercearia/arroz-massa-e-leguminosas/arroz/arroz-agulha-europa-pingo-doce-651178.html",
+   "preco": 89,
+   "erro": null,
+   "uni": "kg",
+   "q": 1
+  },
+  {
+   "p": "t11",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/alimentacao/mercearia/arroz-e-massa/arroz/arroz-agulha-auchan-extra-longo-branqueado-1kg/1193801.html",
+   "preco": 115,
+   "erro": null,
+   "uni": "kg",
+   "q": 1
+  },
+  {
+   "p": "t11",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/arroz-agulha-continente-6927230.html",
+   "preco": 99,
+   "erro": null,
+   "uni": "kg",
+   "q": 1
+  },
+  {
+   "p": "t12",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/as-nossas-marcas/pingo-doce/massa-esparguete-pack-poupanca-pingo-doce-895467.html",
+   "preco": 99,
+   "erro": null,
+   "uni": "kg",
+   "q": 1
+  },
+  {
+   "p": "t12",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/alimentacao/mercearia/arroz-e-massa/esparguete-aletria-e-meadas/esparguete-auchan-1kg/3771753.html",
+   "preco": 99,
+   "erro": null,
+   "uni": "kg",
+   "q": 1
+  },
+  {
+   "p": "t12",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/massa-esparguete-pack-poupanca-continente-5253941.html",
+   "preco": 99,
+   "erro": null,
+   "uni": "kg",
+   "q": 1
+  },
+  {
+   "p": "t13",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/mercearia/arroz-massa-e-leguminosas/massa/massa-macarronete-riscado-pingo-doce-857929.html",
+   "preco": 74,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.5
+  },
+  {
+   "p": "t13",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/alimentacao/mercearia/arroz-e-massa/cotovelos-espiral-e-massinhas/massa-auchan-cotovelos-500g/56775.html",
+   "preco": 79,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.5
+  },
+  {
+   "p": "t13",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/massa-cotovelos-riscados-continente-2144143.html",
+   "preco": 79,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.5
+  },
+  {
+   "p": "t14",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/mercearia/arroz-massa-e-leguminosas/massa/massa-espirais-pingo-doce-986050.html",
+   "preco": 129,
+   "erro": null,
+   "uni": "kg",
+   "q": 1
+  },
+  {
+   "p": "t14",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/alimentacao/mercearia/arroz-e-massa/cotovelos-espiral-e-massinhas/massa-fusilli-auchan--500g/3824491.html",
+   "preco": 69,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.5
+  },
+  {
+   "p": "t14",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/massa-espirais-pack-poupanca-continente-8156329.html",
+   "preco": 139,
+   "erro": null,
+   "uni": "kg",
+   "q": 1
+  },
+  {
+   "p": "t15",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/bolachas-cereais-e-guloseimas/cereais-barras-e-bolsas-de-fruta/cereais-infantis-e-juvenis/cereais-estrelinhas-pingo-doce-402322.html",
+   "preco": 159,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.375
+  },
+  {
+   "p": "t15",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/alimentacao/mercearia/cereais-e-barras/cereais-crianca/cereais-galaxy-auchan-trigo-e-milho-cmel-375g/1108983.html",
+   "preco": 139,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.375
+  },
+  {
+   "p": "t15",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/cereais-estrelas-de-mel-continente-3675268.html",
+   "preco": 159,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.375
+  },
+  {
+   "p": "t16",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/bolachas-cereais-e-guloseimas/cereais-barras-e-bolsas-de-fruta/cereais-infantis-e-juvenis/cereais-chocolocos-pingo-doce-868289.html",
+   "preco": 319,
+   "erro": null,
+   "uni": "kg",
+   "q": 1
+  },
+  {
+   "p": "t16",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/alimentacao/mercearia/cereais-e-barras/cereais-crianca/bolas-de-cereais-auchan-com-chocolate-375-g/355688.html",
+   "preco": 199,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.375
+  },
+  {
+   "p": "t16",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/cereais-bolas-com-chocolate-continente-6530969.html",
+   "preco": 179,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.375
+  },
+  {
+   "p": "t17",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/mercearia/conservas/atum/atum-posta-em-oleo-pingo-doce-753720.html",
+   "preco": 99,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.085
+  },
+  {
+   "p": "t17",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/alimentacao/mercearia/conservas/atum/atum-posta-auchan-em-oleo-120-%2878%29-g/3871046.html",
+   "preco": 93,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.078
+  },
+  {
+   "p": "t17",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/atum-posta-em-oleo-vegetal-continente-7241158.html",
+   "preco": 99,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.085
+  },
+  {
+   "p": "t19",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/mercearia/conservas/salsichas/salsichas-frankfurt-lata-nobre-731636.html",
+   "preco": 199,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.2
+  },
+  {
+   "p": "t19",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/alimentacao/mercearia/conservas/salsichas-porco/salsichas-nobre-lata-8-uni-350%28200%29g/14166.html",
+   "preco": 199,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.2,
+   "n": 8
+  },
+  {
+   "p": "t19",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/salsichas-frankfurt-originais-em-lata-10-un-nobre-2005214.html",
+   "preco": 167,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.25,
+   "n": 10
+  },
+  {
+   "p": "t20",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/mercearia/conservas/salsichas/salsichas-tipo-alemas-em-frasco-pingo-doce-322241.html",
+   "preco": 249,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.25
+  },
+  {
+   "p": "t20",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/alimentacao/mercearia/conservas/salsichas-aves/salsichas-de-aves-auchan-frasco-5un-420-%28250%29g/3693287.html",
+   "preco": 189,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.25,
+   "n": 5
+  },
+  {
+   "p": "t20",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/salsichas-tipo-alemas-em-frasco-5-un-sem-gluten-despensa-classica-7480604.html",
+   "preco": 159,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.25,
+   "n": 5
+  },
+  {
+   "p": "t21",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/take-away/pizzas/pizza-capricciosa-pingo-doce-732517.html",
+   "preco": 269,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.415
+  },
+  {
+   "p": "t21",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/produtos-frescos/gastronomia/pizzas-refrigeradas/pizza-fiambre-e-queijo-auchan-405-g/3041278.html",
+   "preco": 269,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.405
+  },
+  {
+   "p": "t21",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/pizza-fresca-romana-continente-6716050.html",
+   "preco": 269,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.415
+  },
+  {
+   "p": "t22",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/congelados/frutas-e-vegetais/vegetais-congelados/cebola-aos-cubos-congelada-pingo-doce-323341.html",
+   "preco": 99,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.4
+  },
+  {
+   "p": "t22",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/congelados/legumes-e-fruta/legumes/cebola-auchan-picada-400g/3962186.html",
+   "preco": 99,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.4
+  },
+  {
+   "p": "t22",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/cebola-picada-continente-8028031.html",
+   "preco": 149,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.6
+  },
+  {
+   "p": "t23",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/mercearia/conservas/cogumelos-e-outros-vegetais/cogumelos-laminados-em-lata-pingo-doce-598150.html",
+   "preco": 112,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.185
+  },
+  {
+   "p": "t23",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/alimentacao/mercearia/conservas/cogumelo-milho-ervilha-feijao-e-outros/cogumelos-laminados-auchan-essencial-355%28185%29g/366734.html",
+   "preco": 109,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.185
+  },
+  {
+   "p": "t23",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/cogumelos-laminados-em-lata-continente-3003826.html",
+   "preco": 129,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.185
+  },
+  {
+   "p": "t24",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/frutas-e-vegetais/vegetais/cogumelos/cogumelos-brancos-inteiros-embalados-pingo-doce-882932.html",
+   "preco": 149,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.3
+  },
+  {
+   "p": "t24",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/produtos-frescos/legumes/cogumelos/cogumelos-brancos-auchan-cultivamos-o-bom-300-g/2460942.html",
+   "preco": 155,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.3
+  },
+  {
+   "p": "t24",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/cogumelo-branco-fresco-continente-6921740.html",
+   "preco": 134,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.3
+  },
+  {
+   "p": "t25",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/limpeza/sacos-do-lixo/sacos-do-lixo-com-fecho-facil-30l-pingo-doce-1002199.html",
+   "preco": 179,
+   "erro": null,
+   "n": 30
+  },
+  {
+   "p": "t25",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/limpeza-e-cuidados-do-lar/sacos-e-baldes-de-lixo/sacos-do-lixo/sacos-de-lixo-auchan-fecho-facil-30l-100-reciclados-20un/3652119.html",
+   "preco": 139,
+   "erro": null,
+   "uni": "L",
+   "q": 30,
+   "n": 20
+  },
+  {
+   "p": "t25",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/sacos-lixo-fecho-facil-30-lt-continente-8532091.html",
+   "preco": 229,
+   "erro": null,
+   "n": 40
+  },
+  {
+   "p": "t26",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/casa-e-eletrodomesticos/guardanapos-e-rolos-de-cozinha/guardanapos/guardanapos-2-folhas---100un-pingo-doce-753353.html",
+   "preco": 99,
+   "erro": null,
+   "n": 100
+  },
+  {
+   "p": "t26",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/limpeza-e-cuidados-do-lar/limpeza-cozinha/rolos-de-cozinha-e-guardanapos/guardanapos-auchan-essencial-folha-simples-30x30cm-200-unidades/3385758.html",
+   "preco": 110,
+   "erro": null,
+   "n": 200
+  },
+  {
+   "p": "t26",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/guardanapos-2-folhas-branco-continente-8640408.html",
+   "preco": 129,
+   "erro": null,
+   "n": 100
+  },
+  {
+   "p": "t27",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/bolachas-cereais-e-guloseimas/bolachas-e-biscoitos/pepitas-recheadas-e-cobertas/tarteletes-de-morango-pingo-doce-1013557.html",
+   "preco": 99,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.15
+  },
+  {
+   "p": "t27",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/alimentacao/mercearia/bolachas-e-bolos/bolos-recheados/tarteletes-auchan-de-morango-8un-150g/2204765.html",
+   "preco": 109,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.15,
+   "n": 8
+  },
+  {
+   "p": "t27",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/tarteletes-de-morango-continente-4793081.html",
+   "preco": 109,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.15
+  },
+  {
+   "p": "t28",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/bolachas-cereais-e-guloseimas/bolachas-e-biscoitos/pepitas-recheadas-e-cobertas/bolachas-cookies-tradicionais-com-pepitas-de-chocolate-pingo-doce-662745.html",
+   "preco": 109,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.15
+  },
+  {
+   "p": "t28",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/alimentacao/mercearia/bolachas-e-bolos/bolachas-cobertas-e-cookies/mini-cookies-auchan-com-pepitas-de-chocolate-150g/3693676.html",
+   "preco": 149,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.15
+  },
+  {
+   "p": "t28",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/bolachas-cookies-com-pepitas-de-chocolate-continente-8239229.html",
+   "preco": 179,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.225
+  },
+  {
+   "p": "t29",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/bolachas-cereais-e-guloseimas/bolachas-e-biscoitos/pepitas-recheadas-e-cobertas/bolachas-com-pepitas-de-chocolate-pingo-doce-765391.html",
+   "preco": 179,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.225
+  },
+  {
+   "p": "t30",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/bolachas-cereais-e-guloseimas/bolachas-e-biscoitos/pepitas-recheadas-e-cobertas/bolachas-recheadas-com-chocolate-pingo-doce-533450.html",
+   "preco": 155,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.5
+  },
+  {
+   "p": "t30",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/alimentacao/mercearia/bolachas-e-bolos/bolos-recheados/bolachas-recheadas-auchan-chocolate-300-g/3424411.html",
+   "preco": 175,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.3
+  },
+  {
+   "p": "t30",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/bolachas-recheadas-chocolate-continente-8286474.html",
+   "preco": 159,
+   "erro": null,
+   "uni": "kg",
+   "q": 0.5
+  },
+  {
+   "p": "t32",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/aguas-sumos-e-refrigerantes/sumos-e-refrigerantes/refrigerantes-com-gas/refrigerante-fanta-laranja-fanta-1007345.html",
+   "preco": 149,
+   "erro": null,
+   "uni": "L",
+   "q": 1.5
+  },
+  {
+   "p": "t32",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/bebidas-e-garrafeira/refrigerantes/refrigerantes-com-gas/refrigerante-com-gas-fanta-laranja-1.5l-%28sdr%29/4013455.html",
+   "preco": 99,
+   "erro": null,
+   "uni": "L",
+   "q": 1.5
+  },
+  {
+   "p": "t32",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/refrigerante-com-gas-laranja-fanta-8771761.html",
+   "preco": 99,
+   "erro": null,
+   "uni": "L",
+   "q": 1.5
+  },
+  {
+   "p": "t33",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/aguas-sumos-e-refrigerantes/sumos-e-refrigerantes/refrigerantes-com-gas/refrigerante-coca-cola-original-pack-2-coca-cola-1006813.html",
+   "preco": 449,
+   "erro": null,
+   "uni": "L",
+   "q": 3.5
+  },
+  {
+   "p": "t33",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/bebidas-e-garrafeira/refrigerantes/refrigerantes-colas/refrigerante-c-gas-coca-cola-original-2x1.75l-%28sdr%29/4014668.html",
+   "preco": 449,
+   "erro": null,
+   "uni": "L",
+   "q": 3.5
+  },
+  {
+   "p": "t33",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/refrigerante-com-gas-cola-coca-cola-8773098.html",
+   "preco": 449,
+   "erro": null,
+   "uni": "L",
+   "q": 3.5
+  },
+  {
+   "p": "t34",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/aguas-sumos-e-refrigerantes/sumos-e-refrigerantes/nectares/nectar-de-manga-compal-classico-317962.html",
+   "preco": 129,
+   "erro": null,
+   "uni": "L",
+   "q": 1
+  },
+  {
+   "p": "t34",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/bebidas-e-garrafeira/sumos-e-nectares/nectares/nectar-compal-classico-manga-1l/383481.html",
+   "preco": 129,
+   "erro": null,
+   "uni": "L",
+   "q": 1
+  },
+  {
+   "p": "t34",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/nectar-manga-compal-classico-2482578.html",
+   "preco": 109,
+   "erro": null,
+   "uni": "L",
+   "q": 1
+  }
+ ]
+}
