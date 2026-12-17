@@ -665,7 +665,8 @@
       toastUndo('«' + (p ? p.name : 'Artigo') + '» tirado da lista', snap);
     });
     bindPriceChips($('items'));
-    if ($('updBtn')) $('updBtn').onclick = () => atualizarPrecos(l);
+    updAcao = () => atualizarLista(l);
+    if ($('updBtn')) $('updBtn').onclick = updAcao;
     if ($('shareBtn')) $('shareBtn').onclick = () => enviarListaImagem(l);
     if ($('todoList')) enableDrag($('todoList'), l);
   }
@@ -845,6 +846,7 @@
     topbar(brandBar);
     $('main').innerHTML =
       '<div class="section-title">Artigos e preços</div>' +
+      (nLinks(db.products) ? updButton('Atualizar todos os preços', 'margin:0 0 8px') : '') +
       (db.products.length ? '<button class="btn ghost block upd" id="sendAll" style="margin:0 0 12px">📤 Enviar todos os artigos</button>' : '') +
       '<div class="addrow" style="margin-bottom:12px"><input class="in" id="pSearch" placeholder="Procurar ou criar artigo…" autocomplete="off" maxlength="60" enterkeyhint="search"></div>' +
       '<div id="pList"></div>';
@@ -872,6 +874,8 @@
     input.addEventListener('input', draw);
     input.addEventListener('keydown', e => { if (e.key === 'Enter') { const c = $('pCreate'); if (c) c.click(); } });
     if ($('sendAll')) $('sendAll').onclick = enviarArtigos;
+    updAcao = atualizarTodos;
+    if ($('updBtn')) $('updBtn').onclick = updAcao;
     draw();
   }
 
@@ -1204,7 +1208,7 @@
   const PEND_KEY = 'daveshop.pendente';
   const getToken = () => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } };
   const setToken = v => { try { if (v) localStorage.setItem(TOKEN_KEY, v); else localStorage.removeItem(TOKEN_KEY); } catch (e) {} };
-  const VERSAO = '18';
+  const VERSAO = '19';
   // Registo das últimas atualizações de preços (para perceber o que se passa quando algo falha)
   const REG_KEY = 'daveshop.registo', PED_KEY = 'daveshop.pedidos';
   function registo(m) {
@@ -1225,12 +1229,14 @@
   function setPend(v) {
     try { if (v) localStorage.setItem(PEND_KEY, JSON.stringify(v)); else localStorage.removeItem(PEND_KEY); } catch (e) {}
     const b = $('updBtn');
-    if (b) { b.outerHTML = updButton(); const l = list(route.id); if (l && $('updBtn')) $('updBtn').onclick = () => atualizarPrecos(l); }
+    if (b) { b.outerHTML = updButton(b.dataset.txt, b.getAttribute('style')); if ($('updBtn') && updAcao) $('updBtn').onclick = updAcao; }
   }
-  function updButton() {
-    const pd = getPend();
-    return '<button class="btn ghost block upd" id="updBtn"' + (pd ? ' disabled' : '') + '>' +
-      (pd ? '⏳ A atualizar…' : '🔄 Atualizar preços') + '</button>';
+  // Ação do botão «Atualizar» que está no ecrã: a lista aberta ou todos os artigos
+  let updAcao = null;
+  function updButton(txt, style) {
+    const pd = getPend(); txt = txt || 'Atualizar preços';
+    return '<button class="btn ghost block upd" id="updBtn" data-txt="' + esc(txt) + '"' + (style ? ' style="' + esc(style) + '"' : '') + (pd ? ' disabled' : '') + '>' +
+      (pd ? '⏳ A atualizar…' : '🔄 ' + esc(txt)) + '</button>';
   }
 
   function gh(method, path, body, raw, semChave) {
@@ -1247,7 +1253,13 @@
     return 'O GitHub respondeu com erro ' + status;
   }
 
-  async function atualizarPrecos(l) {
+  // Preços dos artigos de uma lista
+  const atualizarLista = l => atualizarPrecos(l.items.map(it => product(it.productId)), 'Nenhum artigo desta lista tem links');
+  // Preços de todos os artigos que tenham pelo menos um link
+  const atualizarTodos = () => atualizarPrecos(db.products, 'Nenhum artigo tem links');
+  const nLinks = ps => ps.reduce((n, p) => n + Object.keys(p.links).filter(sid => store(sid) && isUrl(p.links[sid])).length, 0);
+
+  async function atualizarPrecos(produtos, semLinks) {
     if (getPend()) { toast('Já está a decorrer uma atualização'); return; }
     if (!getToken()) {
       openSheet('<h3>Falta a chave do GitHub</h3><p class="muted" style="margin-top:0">Para a app poder ir buscar os preços, introduz primeiro a chave do GitHub nas definições.</p>' +
@@ -1256,13 +1268,12 @@
       return;
     }
     const itens = [], seen = new Set();
-    l.items.forEach(it => {
-      const p = product(it.productId);
+    produtos.forEach(p => {
       if (!p || seen.has(p.id)) return;
       seen.add(p.id);
       Object.keys(p.links).forEach(sid => { if (store(sid) && isUrl(p.links[sid])) itens.push({ p: p.id, l: sid, u: p.links[sid] }); });
     });
-    if (!itens.length) { toast('Nenhum artigo desta lista tem links'); return; }
+    if (!itens.length) { toast(semLinks); return; }
     const id = uid();
     const pedido = JSON.stringify({ id, itens });
     if (pedido.length > 60000) { toast('São demasiados links de uma vez'); return; }
@@ -1271,7 +1282,7 @@
     try { r = await gh('POST', '/actions/workflows/' + GH_WF + '/dispatches', { ref: GH_BRANCH, inputs: { pedido } }); }
     catch (e) { setPend(null); registo('Pedido ' + id + ': sem ligação ao GitHub (' + e + ')'); toast('Sem ligação à internet'); return; }
     if (r.status !== 204) { setPend(null); registo('Pedido ' + id + ': o GitHub recusou (' + r.status + ')'); toast(ghErro(r.status)); return; }
-    registo('Pedido ' + id + ' enviado: ' + itens.length + ' links de ' + seen.size + ' artigos');
+    registo('Pedido ' + id + ' enviado: ' + itens.length + ' links de ' + new Set(itens.map(x => x.p)).size + ' artigos');
     marcarPedido(id, 'enviado');
     toast('A ir buscar ' + itens.length + (itens.length === 1 ? ' preço' : ' preços') + '…');
     esperarResultado();
@@ -1282,7 +1293,7 @@
     clearTimeout(pollT);
     const pd = getPend();
     if (!pd) return;
-    if (Date.now() - pd.at > 10 * 60000) { setPend(null); registo('Pedido ' + pd.id + ': sem resultado ao fim de 10 minutos'); toast('A atualização demorou demasiado. Tenta outra vez.'); return; }
+    if (Date.now() - pd.at > Math.min(30, 10 + Math.ceil((pd.n || 0) / 10)) * 60000) { setPend(null); registo('Pedido ' + pd.id + ': sem resultado ao fim de ' + Math.round((Date.now() - pd.at) / 60000) + ' minutos'); toast('A atualização demorou demasiado. Tenta outra vez.'); return; }
     pollT = setTimeout(async () => {
       let r;
       // O resultado está num repositório público: lê-se sem a chave (a chave pode não ter a permissão «Contents»).
