@@ -1,0 +1,33 @@
+{
+ "id": "mxrip7yxr3qes",
+ "quando": "2026-12-17T12:10:33.402Z",
+ "resultados": [
+  {
+   "p": "mxpxmi7wx6r2c",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/leite-e-bebidas-vegetais/leite/leite-sem-lactose%E2%80%8B/leite-uht-meio-gordo-sem-lactose-mimosa-574701.html",
+   "preco": 129,
+   "erro": null,
+   "uni": "L",
+   "q": 1
+  },
+  {
+   "p": "mxpxmi7wx6r2c",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/alimentacao/produtos-lacteos/sem-lactose/leite-sem-lactose/leite-mimosa-uht-especial-0-lactose-meio-gordo-1l/2125876.html",
+   "preco": 114,
+   "erro": null,
+   "uni": "L",
+   "q": 1
+  },
+  {
+   "p": "mxpxmi7wx6r2c",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/leite-uht-meio-gordo-sem-lactose-mimosa-4064882.html",
+   "preco": 114,
+   "erro": null,
+   "uni": "L",
+   "q": 1
+  }
+ ]
+}
