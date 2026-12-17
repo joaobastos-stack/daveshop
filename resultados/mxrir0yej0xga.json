@@ -1,0 +1,87 @@
+{
+ "id": "mxrir0yej0xga",
+ "quando": "2026-12-17T12:12:01.028Z",
+ "resultados": [
+  {
+   "p": "mxpxmi7wx6r2c",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/leite-e-bebidas-vegetais/leite/leite-sem-lactose%E2%80%8B/leite-uht-meio-gordo-sem-lactose-mimosa-574701.html",
+   "preco": 129,
+   "erro": null,
+   "uni": "L",
+   "q": 1
+  },
+  {
+   "p": "mxpxmi7wx6r2c",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/alimentacao/produtos-lacteos/sem-lactose/leite-sem-lactose/leite-mimosa-uht-especial-0-lactose-meio-gordo-1l/2125876.html",
+   "preco": 114,
+   "erro": null,
+   "uni": "L",
+   "q": 1
+  },
+  {
+   "p": "mxpxmi7wx6r2c",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/leite-uht-meio-gordo-sem-lactose-mimosa-4064882.html",
+   "preco": 114,
+   "erro": null,
+   "uni": "L",
+   "q": 1
+  },
+  {
+   "p": "mxpxmi7wq3sbo",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/leite-e-bebidas-vegetais/leite/leite-magro%E2%80%8B/leite-uht-magro-pingo-doce-48149.html",
+   "preco": 85,
+   "erro": null,
+   "uni": "L",
+   "q": 1
+  },
+  {
+   "p": "mxpxmi7wq3sbo",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/campanhas/super-poupanca/super-poupanca-1/leite-uht-magro-auchan-1l/3998306.html",
+   "preco": 85,
+   "erro": null,
+   "uni": "L",
+   "q": 1
+  },
+  {
+   "p": "mxpxmi7wq3sbo",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/leite-uht-magro-continente-8504297.html",
+   "preco": 510,
+   "erro": null,
+   "uni": "L",
+   "q": 6
+  },
+  {
+   "p": "mxpxmi7xq1dcp",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/mercearia/arroz-massa-e-leguminosas/arroz/arroz-carolino-pingo-doce-918813.html",
+   "preco": 79,
+   "erro": null,
+   "uni": "kg",
+   "q": 1
+  },
+  {
+   "p": "mxpxmi7xq1dcp",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/alimentacao/mercearia/arroz-e-massa/arroz/arroz-carolino-auchan-extra-longo-1kg/56832.html",
+   "preco": 105,
+   "erro": null,
+   "uni": "kg",
+   "q": 1
+  },
+  {
+   "p": "mxpxmi7xq1dcp",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/arroz-carolino-continente-8966552.html",
+   "preco": 105,
+   "erro": null,
+   "uni": "kg",
+   "q": 1
+  }
+ ]
+}
