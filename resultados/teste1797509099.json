@@ -1,0 +1,108 @@
+{
+ "id": "teste1797509099",
+ "quando": "2026-12-17T12:05:36.709Z",
+ "resultados": [
+  {
+   "p": "t0",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/leite-e-bebidas-vegetais/leite/leite-sem-lactose%E2%80%8B/leite-uht-meio-gordo-sem-lactose-mimosa-574701.html",
+   "preco": 129,
+   "erro": null,
+   "uni": "L",
+   "q": 1
+  },
+  {
+   "p": "t0",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/alimentacao/produtos-lacteos/sem-lactose/leite-sem-lactose/leite-mimosa-uht-especial-0-lactose-meio-gordo-1l/2125876.html",
+   "preco": 114,
+   "erro": null,
+   "uni": "L",
+   "q": 1
+  },
+  {
+   "p": "t0",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/leite-uht-meio-gordo-sem-lactose-mimosa-4064882.html",
+   "preco": 114,
+   "erro": null,
+   "uni": "L",
+   "q": 1
+  },
+  {
+   "p": "t1",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/leite-e-bebidas-vegetais/leite/leite-magro%E2%80%8B/leite-uht-magro-pingo-doce-48149.html",
+   "preco": 85,
+   "erro": null,
+   "uni": "L",
+   "q": 1
+  },
+  {
+   "p": "t1",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/campanhas/super-poupanca/super-poupanca-1/leite-uht-magro-auchan-1l/3998306.html",
+   "preco": 85,
+   "erro": null,
+   "uni": "L",
+   "q": 1
+  },
+  {
+   "p": "t1",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/leite-uht-magro-continente-8504297.html",
+   "preco": 510,
+   "erro": null,
+   "uni": "L",
+   "q": 6
+  },
+  {
+   "p": "t2",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/limpeza/wc/papel-higienico/papel-higienico-2-folhas-32-rolos-pingo-doce-948752.html",
+   "preco": 599,
+   "erro": null,
+   "n": 32
+  },
+  {
+   "p": "t2",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/beleza-e-higiene/papel-higienico-e-lencos-papel/papel-higienico/papel-higienico-auchan-suave-e-resistente-folha-dupla-super-compacto-8-rolos-%3D-24-rolos/3329748.html",
+   "preco": 469,
+   "erro": null,
+   "n": 24
+  },
+  {
+   "p": "t2",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/papel-higienico-2-folhas-pack-familiar-continente-8967348.html",
+   "preco": 959,
+   "erro": null,
+   "n": 48
+  },
+  {
+   "p": "t3",
+   "l": "pingo-doce",
+   "u": "https://www.pingodoce.pt/home/produtos/casa-e-eletrodomesticos/guardanapos-e-rolos-de-cozinha/rolos-de-cozinha/rolo-de-cozinha-2-folhas-mega-1%3D10-rolos-pingo-doce-723192.html",
+   "preco": 329,
+   "erro": null,
+   "n": 10
+  },
+  {
+   "p": "t3",
+   "l": "auchan",
+   "u": "https://www.auchan.pt/pt/limpeza-e-cuidados-do-lar/limpeza-cozinha/rolos-de-cozinha-e-guardanapos/rolo-cozinha-auchan-resistente-e-absorvente-2-folhas-mega-compacto-1-rolo-%3D-15-rolos/2308502.html",
+   "preco": 369,
+   "erro": null,
+   "n": 15
+  },
+  {
+   "p": "t3",
+   "l": "continente",
+   "u": "https://www.continente.pt/produto/rolo-de-cozinha-pack-familiar-continente-8586240.html",
+   "preco": 219,
+   "erro": null,
+   "n": 8
+  }
+ ]
+}
