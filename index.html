@@ -1053,7 +1053,7 @@
         '<input class="in pin" data-store="' + s.id + '" inputmode="decimal" placeholder="— €" value="' + priceToInput(p.prices[s.id]) + '" aria-label="Preço em ' + esc(s.name) + '"></div>'
       ).join('') + '</div>' +
       '<p class="small muted" style="margin:10px 4px">Escreve o preço em cada loja. Para tirar um preço, apaga o valor.<br>' +
-      'Se guardares o link da página do artigo no site da loja, o preço passa a ser atualizado pelo botão «Atualizar preços» da lista.</p>' +
+      'Se guardares o link da página do artigo no site da loja, o preço passa a ser atualizado pelos botões «Atualizar preços» da lista e do separador Artigos.</p>' +
       '<button class="btn danger-t block" id="pDel" style="margin-top:24px">🗑️ Apagar artigo</button>';
     $('pDel').onclick = () => deleteProduct(p, () => history.back());
 
@@ -1214,7 +1214,7 @@
   const PEND_KEY = 'daveshop.pendente';
   const getToken = () => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } };
   const setToken = v => { try { if (v) localStorage.setItem(TOKEN_KEY, v); else localStorage.removeItem(TOKEN_KEY); } catch (e) {} };
-  const VERSAO = '20';
+  const VERSAO = '21';
   // Registo das últimas atualizações de preços (para perceber o que se passa quando algo falha)
   const REG_KEY = 'daveshop.registo', PED_KEY = 'daveshop.pedidos';
   function registo(m) {
@@ -1294,14 +1294,17 @@
     esperarResultado();
   }
 
-  let pollT = null;
+  let pollT = null, voltas = 0;
+  // O GitHub demora cerca de 20 s a arrancar e depois ~0,5 s por link: só se começa a perguntar pelo resultado nessa altura
+  const estimativa = n => Math.min(90000, 20000 + (n || 0) * 500);
   function esperarResultado() {
     clearTimeout(pollT);
     const pd = getPend();
     if (!pd) return;
     if (Date.now() - pd.at > Math.min(30, 10 + Math.ceil((pd.n || 0) / 10)) * 60000) { setPend(null); registo('Pedido ' + pd.id + ': sem resultado ao fim de ' + Math.round((Date.now() - pd.at) / 60000) + ' minutos'); toast('A atualização demorou demasiado. Tenta outra vez.'); return; }
+    const daqui = Math.max(5000, pd.at + estimativa(pd.n) - Date.now());
     pollT = setTimeout(async () => {
-      let r;
+      let r; voltas++;
       // O resultado está num repositório público: lê-se sem a chave (a chave pode não ter a permissão «Contents»).
       // Só se o GitHub recusar o pedido sem chave (limite de pedidos) é que se tenta com a chave.
       const caminho = '/contents/resultados/' + pd.id + '.json?ref=precos';
@@ -1318,11 +1321,11 @@
       } else if (r.status === 401) { setPend(null); registo('Resultado ' + pd.id + ': chave recusada (401)'); toast(ghErro(r.status)); return; }
       else if (r.status !== 404) registo('Resultado ' + pd.id + ': o GitHub respondeu ' + r.status);
       // Ainda não está pronto: ver se o script falhou
-      if (Date.now() - pd.at > 60000 && await scriptFalhou(pd.id)) {
+      if (Date.now() - pd.at > estimativa(pd.n) + 30000 && voltas % 4 === 0 && await scriptFalhou(pd.id)) {
         setPend(null); registo('Pedido ' + pd.id + ': o script falhou no GitHub'); toast('O script de preços falhou no GitHub. Tenta outra vez.'); return;
       }
       esperarResultado();
-    }, 6000);
+    }, daqui);
   }
   async function scriptFalhou(id) {
     try {

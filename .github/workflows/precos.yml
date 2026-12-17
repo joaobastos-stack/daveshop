@@ -26,10 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
+      # O Node já vem instalado no GitHub (versão 20 ou mais recente), não é preciso instalar outro
       - name: Preparar o ramo «precos»
         run: |
           if git ls-remote --exit-code --heads origin precos >/dev/null; then

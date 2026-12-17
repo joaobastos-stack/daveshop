@@ -4,7 +4,7 @@
 //   id    — identificador único, sem espaços nem acentos (ex.: "continente")
 //   nome  — nome que aparece na app
 //   cor   — cor do círculo com as iniciais (usada se não houver logo)
-//   logo  — caminho da imagem do logo (256 × 256 px) dentro da pasta "logos",
+//   logo  — caminho da imagem do logo (128 × 128 px) dentro da pasta "logos",
 //           ou null para mostrar o círculo com as iniciais
 
 window.DAVESHOP_LOJAS = [
