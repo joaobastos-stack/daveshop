@@ -1,6 +1,6 @@
 // DaveShop — service worker: abre a app depressa e sem internet.
 // Ao mudar algum ficheiro da app, aumentar o número da versão (CACHE) para os telemóveis receberem a nova cópia.
-const CACHE = 'daveshop-v21';
+const CACHE = 'daveshop-v22';
 const FILES = ['./', './index.html', './lojas.js', './links.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png',
   './logos/pingo-doce.png', './logos/spar.png', './logos/auchan.png', './logos/continente.png', './logos/lidl.png', './logos/bolama.png', './logos/eleclerc.png', './logos/intermarche.png', './logos/belita.png', './logos/mercadona.png'];
 const ESPERA_REDE = 3000; // com rede lenta, ao fim de 3 s abre-se a cópia guardada (a nova fica para a próxima vez)

@@ -12,6 +12,7 @@ import { pathToFileURL } from 'node:url';
 
 const MANTER = 40; // quantos resultados antigos ficam guardados no ramo «precos»
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const MAX_RECUSAS = 3; // cada recusa já inclui uma segunda tentativa
 const MIN = 1, MAX = 100000; // um preço válido fica entre 0,01 € e 1000 €
 
 // ---------- Ler o pedido da app ----------
@@ -262,11 +263,16 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
 export async function processar(pedido, obter = obterPagina) {
   const porLink = new Map(); // o mesmo link só é visitado uma vez
   const ultimoPorSite = new Map();
+  const recusas = new Map(); // recusas seguidas de cada site; ao fim de MAX_RECUSAS, os outros links desse site são saltados
   const resultados = [];
   for (const it of pedido.itens) {
     let res;
     if (it.invalido) res = { preco: null, erro: 'link inválido' };
     else if (porLink.has(it.u)) res = porLink.get(it.u);
+    else if ((recusas.get(new URL(it.u).hostname) || 0) >= MAX_RECUSAS) {
+      res = { preco: null, erro: 'o site está a bloquear os pedidos (não se insistiu)' };
+      console.log('– saltado  ' + it.l + '  ' + it.u);
+    }
     else {
       const host = new URL(it.u).hostname;
       const desde = Date.now() - (ultimoPorSite.get(host) || 0);
@@ -280,6 +286,7 @@ export async function processar(pedido, obter = obterPagina) {
           await espera(4000 + Math.random() * 3000);
           html = await obter(it.u);
         }
+        recusas.set(host, 0);
         const e = extrairPreco(html, it.u);
         if (e) {
           const uni = extrairUnidade(html, it.u, e.preco);
@@ -288,6 +295,8 @@ export async function processar(pedido, obter = obterPagina) {
           res = { preco: e.preco, erro: null, fonte: e.fonte, uni, doses, unid };
         } else res = { preco: null, erro: 'preço não encontrado na página' };
       } catch (err) {
+        if (/bloqueou/.test(String(err && err.message))) recusas.set(host, (recusas.get(host) || 0) + 1);
+        else recusas.set(host, 0);
         res = { preco: null, erro: err && err.name === 'TimeoutError' ? 'o site demorou demasiado a responder' : String(err && err.message || err) };
       }
       porLink.set(it.u, res);

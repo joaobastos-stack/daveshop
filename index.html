@@ -187,6 +187,8 @@
          max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
   .lnk.add { color: var(--muted); }
   .lnk.bad { color: var(--danger); }
+  .lnk.conf { display: block; padding: 8px 0 6px; }
+  .diff.old { color: var(--muted); }
   .upd { margin-top: 10px; padding: 11px 14px; font-size: 15px; }
   .upd:disabled { opacity: .7; }
   .acts2 { display: flex; gap: 8px; margin-top: 10px; }
@@ -335,6 +337,11 @@
       p.links = p.links && typeof p.links === 'object' ? p.links : {};
       p.auto = p.auto && typeof p.auto === 'object' ? p.auto : {};
       p.emb = p.emb && typeof p.emb === 'object' ? p.emb : {}; // embalagem lida no site: { loja: { u: 'L' | 'kg', q } }
+      p.mao = p.mao && typeof p.mao === 'object' ? p.mao : {};     // preço escrito ou confirmado à mão: { loja: data }
+      if (!p.velho || typeof p.velho !== 'object') {               // preço que a última atualização não conseguiu renovar: { loja: data do preço, ou 0 }
+        p.velho = {};
+        Object.keys(p.auto).forEach(k => { if (p.auto[k] && !p.auto[k].ok && p.prices[k] != null) p.velho[k] = 0; });
+      }
     });
     return s;
   }
@@ -367,10 +374,16 @@
     if (!confirm('Apagar a loja «' + s.name + '»?' + (n ? '\nOs ' + n + ' preços registados nesta loja também são apagados.' : ''))) return;
     const snap = snapshot();
     db.stores = db.stores.filter(x => x !== s);
-    db.products.forEach(p => { delete p.prices[s.id]; delete p.links[s.id]; delete p.auto[s.id]; delete p.emb[s.id]; });
+    db.products.forEach(p => { delete p.prices[s.id]; delete p.links[s.id]; delete p.auto[s.id]; delete p.emb[s.id]; delete p.mao[s.id]; delete p.velho[s.id]; });
     if (s.preset && !db.removedPresets.includes(s.id)) db.removedPresets.push(s.id);
     save(); if (after) after(); toastUndo('Loja apagada', snap);
   }
+
+  // Preço antigo: a última atualização falhou nesta loja. Continua à vista, mas não conta para a loja mais barata.
+  // Escrever ou confirmar o preço à mão faz com que volte a contar.
+  const antigo = (p, s) => p.prices[s.id] != null && p.velho[s.id] != null;
+  const soAntigos = p => db.stores.some(s => antigo(p, s)) && !cheapest(p);
+  function precoManual(p, sid) { p.mao[sid] = Date.now(); delete p.velho[sid]; }
 
   // Loja mais barata de um artigo.
   // Com doses (detergentes, pastilhas) compara-se o preço por dose; com várias unidades (sacos, rolos), o preço
@@ -382,7 +395,7 @@
     const n = { dose: 0, un: 0, L: 0, kg: 0 };
     db.stores.forEach(s => {
       const e = p.emb[s.id];
-      if (!e || p.prices[s.id] == null) return;
+      if (!e || p.prices[s.id] == null || antigo(p, s)) return;
       if (e.d) n.dose++;
       if (e.n) n.un++;
       if (e.u) n[e.u]++;
@@ -404,7 +417,7 @@
     let best = null;
     sortedStores().forEach(s => {
       const v = p.prices[s.id];
-      if (v == null) return;
+      if (v == null || antigo(p, s)) return;
       if (u) {
         const pu = unitPrice(p, s, u);
         if (pu != null && melhor(pu, s, best, best && best.pu)) best = { store: s, price: v, pu, u, q: unitQty(p.emb[s.id], u) };
@@ -461,7 +474,7 @@
     if (!name) return null;
     let p = findProductByName(name);
     if (p) return { p, created: false };
-    p = { id: uid(), name: cap(name), prices: {}, links: {}, auto: {}, emb: {} };
+    p = { id: uid(), name: cap(name), prices: {}, links: {}, auto: {}, emb: {}, mao: {}, velho: {} };
     db.products.push(p);
     return { p, created: true };
   }
@@ -521,7 +534,7 @@
   }
   function priceChip(p) {
     const b = cheapest(p);
-    if (!b) return '<button class="price none" data-prod="' + p.id + '">Sem preço</button>';
+    if (!b) return '<button class="price none" data-prod="' + p.id + '">' + (soAntigos(p) ? 'Preço antigo' : 'Sem preço') + '</button>';
     return '<button class="price" data-prod="' + p.id + '" aria-label="Comparar preços">' + logo(b.store) + shown(b) + '</button>';
   }
 
@@ -1040,7 +1053,8 @@
     // Ordenar ao abrir: com preço (mais barato primeiro; ao litro/kg, pelo preço por L/kg), depois sem preço
     const um = unitMode(p);
     const chave = s => {
-      if (p.prices[s.id] == null) return [2, 0];
+      if (p.prices[s.id] == null) return [3, 0];
+      if (antigo(p, s)) return [2, p.prices[s.id]];
       if (um) { const pu = unitPrice(p, s, um); return pu != null ? [0, pu] : [1, p.prices[s.id]]; }
       return [0, p.prices[s.id]];
     };
@@ -1049,7 +1063,7 @@
       '<div class="card" id="bestCard" style="margin-top:4px"></div>' +
       '<div class="section-title">Preço em cada loja</div>' +
       '<div class="card rows">' + stores.map(s =>
-        '<div class="row">' + logo(s, true) + '<div class="grow"><div class="name">' + esc(s.name) + '</div><div class="unit" id="u_' + s.id + '"></div><div class="diff" id="d_' + s.id + '"></div>' + linkLine(p, s) + '</div>' +
+        '<div class="row">' + logo(s, true) + '<div class="grow"><div class="name">' + esc(s.name) + '</div><div class="unit" id="u_' + s.id + '"></div><div class="diff" id="d_' + s.id + '"></div><div id="l_' + s.id + '"></div></div>' +
         '<input class="in pin" data-store="' + s.id + '" inputmode="decimal" placeholder="— €" value="' + priceToInput(p.prices[s.id]) + '" aria-label="Preço em ' + esc(s.name) + '"></div>'
       ).join('') + '</div>' +
       '<p class="small muted" style="margin:10px 4px">Escreve o preço em cada loja. Para tirar um preço, apaga o valor.<br>' +
@@ -1062,13 +1076,20 @@
       $('bestCard').innerHTML = b
         ? '<div class="best">' + logo(b.store, true) + '<div class="grow"><div class="small muted">Mais barato</div><div class="name">' + esc(b.store.name) + '</div>' +
           (b.pu != null ? '<div class="small muted">emb. ' + esc(fmtQ(b.q, b.u)) + ' · ' + money(b.price) + '</div>' : '') + '</div><div class="p' + (shown(b).length > 9 ? ' sm' : '') + '">' + shown(b) + '</div></div>'
-        : '<div class="best"><div class="grow muted">Ainda não há preços para este artigo.</div></div>';
+        : '<div class="best"><div class="grow muted">' + (soAntigos(p) ? 'Só há preços antigos. Escreve ou confirma o preço de uma loja.' : 'Ainda não há preços para este artigo.') + '</div></div>';
       db.stores.forEach(s => {
         const el = $('d_' + s.id), ul = $('u_' + s.id); if (!el) return;
         const v = p.prices[s.id], e = p.emb[s.id];
         const pu = b && b.pu != null ? unitPrice(p, s, b.u) : null;
         ul.textContent = unitLine(p, s);
-        if (v == null || !b) { el.textContent = ''; el.className = 'diff'; }
+        const ll = $('l_' + s.id), lh = linkLine(p, s);
+        if (ll.dataset.h !== lh) {
+          ll.dataset.h = lh; ll.innerHTML = lh;
+          ll.querySelectorAll('[data-link]').forEach(x => x.onclick = () => editLink(p, s));
+          ll.querySelectorAll('[data-conf]').forEach(x => x.onclick = () => { precoManual(p, s.id); save(); refresh(); toast('Preço confirmado'); });
+        }
+        if (antigo(p, s)) { el.textContent = 'Preço antigo' + (p.velho[s.id] ? ' (' + when(p.velho[s.id]) + ')' : '') + ' · não conta'; el.className = 'diff old'; }
+        else if (v == null || !b) { el.textContent = ''; el.className = 'diff'; }
         else if (b.pu != null) {
           if (pu == null) { el.textContent = 'Sem preço por ' + ({ L: 'litro', kg: 'kg', dose: 'dose', un: 'unidade' })[b.u]; el.className = 'diff'; }
           else if (s.id === b.store.id) { el.textContent = 'Mais barato'; el.className = 'diff cheap'; }
@@ -1085,23 +1106,26 @@
       inp.addEventListener('change', () => {
         const v = parsePrice(inp.value);
         if (Number.isNaN(v)) { toast('Preço inválido. Ex.: 1,29'); inp.value = priceToInput(p.prices[inp.dataset.store]); return; }
-        if (v == null) delete p.prices[inp.dataset.store]; else p.prices[inp.dataset.store] = v;
+        const sid = inp.dataset.store;
+        if (v == null) { delete p.prices[sid]; delete p.mao[sid]; delete p.velho[sid]; }
+        else { p.prices[sid] = v; precoManual(p, sid); }
         inp.value = priceToInput(v);
         save(); refresh();
       });
       inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); });
     });
-    $('main').querySelectorAll('[data-link]').forEach(b => b.onclick = () => editLink(p, store(b.dataset.link)));
   }
 
   // Linha pequena por baixo do nome da loja: link e estado da última atualização automática
   function linkLine(p, s) {
     const u = p.links[s.id], a = p.auto[s.id];
-    if (!u) return '<button class="lnk add" data-link="' + s.id + '">＋ Link</button>';
+    const conf = antigo(p, s) ? '<button class="lnk conf" data-conf="' + s.id + '">✓ Ainda é este preço</button>' : '';
+    if (!u) return '<button class="lnk add" data-link="' + s.id + '">＋ Link</button>' + conf;
     let st = 'Link guardado';
     if (a && a.ok) st = 'Atualizado ' + when(a.at);
     else if (a) st = 'Falhou ' + when(a.at);
-    return '<button class="lnk' + (a && !a.ok ? ' bad' : '') + '" data-link="' + s.id + '">' + (a && !a.ok ? '⚠️ ' : '🔗 ') + esc(st) + '</button>';
+    if (p.mao[s.id] && p.prices[s.id] != null) st += ' · à mão ' + when(p.mao[s.id]);
+    return '<button class="lnk' + (a && !a.ok ? ' bad' : '') + '" data-link="' + s.id + '">' + (a && !a.ok ? '⚠️ ' : '🔗 ') + esc(st) + '</button>' + conf;
   }
 
   function editLink(p, s) {
@@ -1214,7 +1238,7 @@
   const PEND_KEY = 'daveshop.pendente';
   const getToken = () => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } };
   const setToken = v => { try { if (v) localStorage.setItem(TOKEN_KEY, v); else localStorage.removeItem(TOKEN_KEY); } catch (e) {} };
-  const VERSAO = '21';
+  const VERSAO = '22';
   // Registo das últimas atualizações de preços (para perceber o que se passa quando algo falha)
   const REG_KEY = 'daveshop.registo', PED_KEY = 'daveshop.pedidos';
   function registo(m) {
@@ -1345,14 +1369,19 @@
         ign++; registo('Ignorado: ' + (p ? p.name : 'artigo ' + x.p + ' não existe') + ' / ' + x.l + (p && p.links[x.l] !== x.u ? ' (link diferente)' : '')); return;
       }
       if (Number.isInteger(x.preco) && x.preco > 0) {
-        p.prices[x.l] = x.preco; p.auto[x.l] = { at, ok: true }; ok++;
+        p.prices[x.l] = x.preco; p.auto[x.l] = { at, ok: true }; delete p.mao[x.l]; delete p.velho[x.l]; ok++;
         const e = {};
         if ((x.uni === 'L' || x.uni === 'kg') && x.q > 0 && x.q < 1000) { e.u = x.uni; e.q = x.q; }
         if (Number.isInteger(x.d) && x.d > 0 && x.d <= 1000) e.d = x.d;
         if (Number.isInteger(x.n) && x.n > 1 && x.n <= 1000) e.n = x.n;
         if (e.u || e.d || e.n) p.emb[x.l] = e;
       }
-      else { p.auto[x.l] = { at, ok: false, erro: String(x.erro || 'preço não encontrado').slice(0, 200) }; falha++; }
+      else {
+        // O preço que lá está passa a antigo, a não ser que tenha sido escrito à mão
+        const a = p.auto[x.l];
+        if (p.prices[x.l] != null && !p.mao[x.l] && p.velho[x.l] == null) p.velho[x.l] = a && a.ok ? a.at : 0;
+        p.auto[x.l] = { at, ok: false, erro: String(x.erro || 'preço não encontrado').slice(0, 200) }; falha++;
+      }
     });
     save();
     marcarPedido(d.id, 'aplicado');
